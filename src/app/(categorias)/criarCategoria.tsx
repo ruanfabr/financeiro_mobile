@@ -65,9 +65,12 @@ export default function CriarCategoria() {
                 name="tipoMovimentacao"
                 label="categoria para tipo de movimentação"
                 titulo="categoria para tipo de movimentação"
+                tipoSelect="sistemOpt"
                 opcoes={opcoesTipoMovimentacao}
                 clearErrors={clearErrors}
                 />
+
+                
             </View>
         </View>
         </ScreenWrapper>

@@ -18,6 +18,7 @@ interface InputSelectProps <T extends FieldValues> {
     label?: string
     error?: string
     clearErrors?: UseFormClearErrors<T>
+    tipoSelect?: 'lista' | 'sistemOpt';
     titulo: string
     opcoes: Opcao[]
 }
@@ -28,6 +29,7 @@ export function InputSelect <T extends FieldValues>({
     label,
     error,
     clearErrors,
+    tipoSelect = 'lista',
     titulo,
     opcoes,
     }: InputSelectProps<T>) {
@@ -56,7 +58,8 @@ export function InputSelect <T extends FieldValues>({
             name={name}
             render={({ field: { onChange, value } }) => {
                 const selecionado = opcoes.find((opcao) => opcao.value === value)
-
+                
+                if (tipoSelect == 'lista'){
                 return (
                     <>
                     <Pressable style={styleComponent.campo} onPress={() => sheetRef.current?.present()}>
@@ -116,6 +119,28 @@ export function InputSelect <T extends FieldValues>({
                     </BottomSheetModal>
                     </>
                 )
+            }
+            else {
+                return (
+                    <>
+                    <View style={styleComponentGrade.containerGrade}>
+                    {
+                    opcoes.map((opcao) => {
+                        console.log(opcao)
+                        return (
+                        <Pressable style={[styleComponentGrade.containerComponente, {backgroundColor: (opcao.label).toLocaleLowerCase() == 'ganho'? colors.greenSoft : (opcao.label).toLocaleLowerCase() == 'gasto'? colors.redSoft : colors.purpleSoft}]}>
+                            <View>
+                                <Text style={[styleComponentGrade.textoComponente, {color: (opcao.label).toLocaleLowerCase() == 'ganho'? colors.green : (opcao.label).toLocaleLowerCase() == 'gasto'? colors.red : colors.purple}]}>
+                                    {opcao.label}    
+                                </Text>
+                            </View>    
+                        </Pressable>
+                        )})
+                    }
+                    </View>
+                    </>
+                )
+            }
             }}
             />
 
@@ -230,5 +255,28 @@ const styleComponent = StyleSheet.create({
         color: colors.error,
         paddingLeft: 6,
         paddingBlock: 2
+    }
+})
+
+
+const styleComponentGrade = StyleSheet.create({
+    containerGrade:{
+        justifyContent: "space-between",
+        flexDirection: "row",
+        backgroundColor: colors.surface,
+        paddingBlock: 3.5,
+        paddingInline: 3.5,
+        borderRadius: 11
+    },
+
+    containerComponente: {
+        paddingInline: '6.5%',
+        paddingBlock: 8,
+        borderRadius: 11,
+    },
+
+    textoComponente: {
+        fontFamily: fonts.displaySemiBold,
+        fontSize: 15
     }
 })

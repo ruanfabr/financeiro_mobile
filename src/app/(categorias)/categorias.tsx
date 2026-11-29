@@ -67,7 +67,7 @@ export default function Categorias() {
                     `
                     SELECT
                         id
-                        ,descricao_categoria
+                        ,nome_categoria
                         ,tipo_movimentacao
                         ,icone
                         ,criada_em
