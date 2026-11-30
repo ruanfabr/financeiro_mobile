@@ -27,7 +27,7 @@ export default function MeusCartoes(){
                 const resumoCartoesDB = await db.getAllAsync<resumoCartoesTP>(
                     `
                     SELECT
-                        c.nome as nomeCartao
+                        c.nome_cartao as nomeCartao
                         ,m.valor
                         ,m.tipo_movimentacao
                     FROM cartoes c

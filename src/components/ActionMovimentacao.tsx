@@ -11,7 +11,7 @@ import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
 
 
-type rotaType = '/administrarMovimento' | '/categorias'
+type rotaType = '/administrarMovimento' | '/categorias' | '/meusCartoes'
 type mapRotaType = {
     label: string;
     rota: rotaType;
@@ -35,6 +35,11 @@ const mapRotas: mapRotaType[] = [
     {
         label: 'Categorias',
         rota: '/categorias',
+        bgColor: colors.purple,
+    },
+    {
+        label: 'Cartões',
+        rota: '/meusCartoes',
         bgColor: colors.purple,
     },
 ]
