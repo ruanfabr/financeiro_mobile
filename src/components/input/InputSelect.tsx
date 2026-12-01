@@ -126,11 +126,15 @@ export function InputSelect <T extends FieldValues>({
                     <View style={styleComponentGrade.containerGrade}>
                     {
                     opcoes.map((opcao) => {
-                        console.log(opcao)
                         return (
-                        <Pressable style={[styleComponentGrade.containerComponente, {backgroundColor: (opcao.label).toLocaleLowerCase() == 'ganho'? colors.greenSoft : (opcao.label).toLocaleLowerCase() == 'gasto'? colors.redSoft : colors.purpleSoft}]}>
+                        <Pressable key={opcao.label}
+                        style={[styleComponentGrade.containerComponente, {backgroundColor: (opcao.label).toLocaleLowerCase() == 'ganho' && opcao.value == value? colors.greenSoft : (opcao.label).toLocaleLowerCase() == 'gasto' && opcao.value == value? colors.redSoft : opcao.value == value? colors.purpleSoft:null}]}
+                        onPress={() => {
+                            onChange(opcao.value)
+                        }}
+                        >
                             <View>
-                                <Text style={[styleComponentGrade.textoComponente, {color: (opcao.label).toLocaleLowerCase() == 'ganho'? colors.green : (opcao.label).toLocaleLowerCase() == 'gasto'? colors.red : colors.purple}]}>
+                                <Text style={[styleComponentGrade.textoComponente, {color: (opcao.label).toLocaleLowerCase() == 'ganho' && opcao.value == value? colors.green : (opcao.label).toLocaleLowerCase() == 'gasto' && opcao.value == value? colors.red : opcao.value == value? colors.purple: colors.textFaint}]}>
                                     {opcao.label}    
                                 </Text>
                             </View>    
