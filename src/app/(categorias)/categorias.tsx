@@ -82,12 +82,14 @@ export default function Categorias() {
         <ScreenWrapper>
         <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
             <HeaderVoltar titulo="Categorias" pressOpcoes={() => sheetRef.current?.present()}/>
-        {
-            listaCategorias && listaCategorias.length > 0?
-            cardCategoria()
-            :
-            visualListaVazia()
-        }
+                <View style={styleContainer.listaCategorias}>
+                    {
+                        listaCategorias && listaCategorias.length > 0?
+                        cardCategoria()
+                        :
+                        visualListaVazia()
+                    }
+                </View>
         </View>
         {upModal()}
         </ScreenWrapper>
@@ -174,6 +176,11 @@ export default function Categorias() {
 
 
 const styleContainer = StyleSheet.create({
+    listaCategorias: {
+        gap:25,
+        paddingInline: 17
+    },
+
     componenteCategoria: {
         backgroundColor: colors.surfaceRaised,
         paddingBlock: 18,

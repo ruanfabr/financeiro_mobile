@@ -270,12 +270,14 @@ export default function CriarCategoria() {
 
         <View style={styleContainer.botaoSalvar}>
             {
-            idCategoria??
+            idCategoria?
             <ButtonComponent
             label="Excluir"
             variant="red"
             onPress={() => excluirCategoria()}
             />
+            :
+            null
             }
             <ButtonComponent
                 label={idCategoria ? "Editar":"Salvar"}
@@ -292,17 +294,16 @@ export default function CriarCategoria() {
 
 const styleContainer = StyleSheet.create({
   containerInputs: {
-    rowGap: 30,
+    rowGap: 25,
   },
 
   espacoIconeExibido: {
-    paddingBlock: 5,
+    paddingBlock: 2,
     alignItems: "center",
   },
 
   iconeExibido: {
     backgroundColor: colors.surface,
-    padding: 20,
     width: "40%",
     aspectRatio: 1,
     alignItems: "center",
@@ -315,7 +316,7 @@ const styleContainer = StyleSheet.create({
     fontSize: 20,
     fontFamily: fonts.bodyBold,
     textAlign: "center",
-    paddingTop: 15,
+    paddingTop: 5,
   },
 
   listaIconeContainer: {
@@ -334,6 +335,7 @@ const styleContainer = StyleSheet.create({
   },
 
   botaoSalvar: {
+    gap: 15,
     marginTop: "auto",
   },
 });
