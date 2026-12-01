@@ -11,6 +11,7 @@ import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { BottomSheetBackdrop, BottomSheetBackdropProps, BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
+import { TrazerIcones } from "@/components/trazerIcones";
 
 
 const categoriaSchema = z.object({
@@ -21,10 +22,12 @@ const categoriaSchema = z.object({
 
 type Categorias = {
     id: number;
-    descricao_categoria: string;
+    nome_categoria: string;
     tipo_movimentacao: 0 | 1;
     icone: string | null;
     criada_em: string;
+    grupo_icone: string;
+    import_name: string;
 }
 
 type categoriaFormData = z.infer<typeof categoriaSchema>;
@@ -48,16 +51,7 @@ export default function Categorias() {
         ),
         []
     )
-
-    const {
-        control,
-        clearErrors,
-        handleSubmit,
-        reset,
-        formState: { errors }
-    } = useForm<categoriaFormData>({
-        resolver: zodResolver(categoriaSchema)
-    })
+    
     const { width } = useWindowDimensions()
     
     useFocusEffect(
@@ -66,12 +60,15 @@ export default function Categorias() {
                 const dataListaCategorias = await db.getAllAsync<Categorias>(
                     `
                     SELECT
-                        id
-                        ,nome_categoria
-                        ,tipo_movimentacao
-                        ,icone
-                        ,criada_em
-                    FROM categorias
+                        c.id
+                        ,c.nome_categoria
+                        ,c.tipo_movimentacao
+                        ,c.icone
+                        ,c.criada_em
+                        ,i.grupo_icone
+                        ,i.import_name
+                    FROM categorias c
+                    LEFT JOIN icones i on c.icone = i.id
                     `
                 )
                 console.log(dataListaCategorias)
@@ -80,35 +77,6 @@ export default function Categorias() {
             definindoListaCategoria();
         }, [])
     )
-
-    function visualListaVazia() {
-        return (
-            <View style={styleContainer.listaVaziaView}>
-                <Text style={[styleContainer.listaVaziaText, {fontSize: width * 0.075}]}>
-                    Não há nada
-                </Text>
-            </View>
-        )
-    }
-
-    function cardCategoria() {
-        return (
-                listaCategorias.map((item) => {
-                return (
-                    <View>
-                        <Text>
-                            Em desenvolvimento
-                            {item.id}
-                        </Text>
-                    </View>
-                )
-            })
-        )
-    }
-
-    function clickAdicionarCategoria() {
-        console.log('adicionei categoria')
-    }
 
     return (
         <ScreenWrapper>
@@ -120,13 +88,7 @@ export default function Categorias() {
             :
             visualListaVazia()
         }
-
-        {/* <Pressable style={styleContainer.btAdicionarCategoria}>
-            <FontAwesome6 name="plus" color={colors.white} size={width * 0.06}/>
-        </Pressable> */}
-
         </View>
-
         {upModal()}
         </ScreenWrapper>
     )
@@ -149,7 +111,7 @@ export default function Categorias() {
                 >
                     <Pressable style={styleContainer.btOpcoes} onPress={() => {
                         router.push({
-                        pathname: '/criarCategoria'
+                        pathname: '/administrarCategoria'
                     })
                     sheetRef.current?.dismiss()
                     }}>
@@ -165,10 +127,72 @@ export default function Categorias() {
             </BottomSheetModal>
         )
     }
+
+    function cardCategoria() {
+        return (
+                listaCategorias.map((item) => {
+                return (
+                    <Pressable key={item.id}
+                    style={styleContainer.componenteCategoria}
+                    onPress={() => {
+                        console.log(item.id)
+                        router.push({
+                            pathname:'/administrarCategoria',
+                            params: {idCategoria: item.id}
+                        })
+                    }}
+                    >
+                        <View style={styleContainer.componenteIconeCategoria}>
+                            <TrazerIcones
+                            grupo_icone={item.grupo_icone}
+                            import_nome={item.import_name}
+                            cor={colors.purple}
+                            tamanho={width * 0.09}
+                            />
+                        </View>
+                        <Text
+                        style={styleContainer.componenteTextoCategoria}
+                        >
+                            {item.nome_categoria}
+                        </Text>
+                    </Pressable>
+                )
+            })
+        )
+    }
+
+    function visualListaVazia() {
+        return (
+            <View style={styleContainer.listaVaziaView}>
+                <Text style={[styleContainer.listaVaziaText, {fontSize: width * 0.075}]}>
+                    Não há nada
+                </Text>
+            </View>
+        )
+    }
 }
 
 
 const styleContainer = StyleSheet.create({
+    componenteCategoria: {
+        backgroundColor: colors.surfaceRaised,
+        paddingBlock: 18,
+        paddingInline: 18,
+        flexDirection: 'row',
+        gap: 16,
+        borderRadius: 15
+    },
+
+    componenteIconeCategoria: {
+        // backgroundColor: colors.surfaceRaised
+    },
+
+    componenteTextoCategoria: {
+        color: colors.text,
+        fontFamily: fonts.bodyBold,
+        fontSize: 21
+    },
+
     listaVaziaView: {
         flexGrow: 1,
         alignItems: 'center',
@@ -196,16 +220,17 @@ const styleContainer = StyleSheet.create({
         right: 18,
     },
 
-
     textoOpcoes: {
     fontFamily: fonts.bodyBold,
     fontSize: 17
     },
+
     btOpcoes: {
         flexDirection: 'row',
         alignItems: "center",
         gap: 15
     },
+    
     iconOpcoes: {
         padding: 10,
         borderRadius: 8

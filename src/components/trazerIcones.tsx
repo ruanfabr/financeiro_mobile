@@ -5,7 +5,7 @@ import { useWindowDimensions } from "react-native";
 
 
 
-export function TrazerIcones({grupo_icone, import_nome, cor}: {grupo_icone: string, import_nome: string, cor: string}) {
+export function TrazerIcones({grupo_icone, import_nome, cor, tamanho}: {grupo_icone: string, import_nome: string, cor: string, tamanho: number}) {
     const { width } = useWindowDimensions()
 
 
@@ -13,7 +13,7 @@ export function TrazerIcones({grupo_icone, import_nome, cor}: {grupo_icone: stri
         return (
         <FontAwesome6
         name={import_nome as keyof typeof FontAwesome6.glyphMap}
-        size={width * 0.08}
+        size={tamanho}
         color={cor}
         />
         )
@@ -22,7 +22,7 @@ export function TrazerIcones({grupo_icone, import_nome, cor}: {grupo_icone: stri
         return (
         <FontAwesome
         name={import_nome as keyof typeof FontAwesome.glyphMap}
-        size={width * 0.08}
+        size={tamanho}
         color={cor}
         />
         )
@@ -31,7 +31,7 @@ export function TrazerIcones({grupo_icone, import_nome, cor}: {grupo_icone: stri
         return (
         <Ionicons
         name={import_nome as keyof typeof Ionicons.glyphMap}
-        size={width * 0.08}
+        size={tamanho}
         color={cor}
         />
         )

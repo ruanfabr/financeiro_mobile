@@ -46,16 +46,6 @@ const movimentoGastoSchema = z.object({
       }
     })
   }
-  // else if(data.parcela == 1  && ((data.parcelas_pagas != null && data.parcelas_pagas < 0) || (data.parcelas_restantes != null && data.parcelas_restantes <= 0) || (data.valor_parcela != null && data.valor_parcela <= 0))){
-  //   arrayCampos.forEach((item) => {
-  //     if ((item == "parcelas_pagas" && (data.parcelas_pagas && data.parcelas_pagas < 0)) || data[item] && data[item] <= 0 && ((item == "parcelas_restantes" || item == "valor_parcela")))
-  //     return err.addIssue({
-  //       code: "custom",
-  //       message: "Valor inválido",
-  //       path: [item]
-  //     })
-  //   })
-  // }
 });
 
 type Movimentacoes = {
@@ -391,8 +381,7 @@ export default function GerandoGasto() {
 const styleContainer = StyleSheet.create({
   conteudoPagina: {
     flex: 1,
-    justifyContent: "space-between",
-    paddingTop: 15
+    justifyContent: "space-between"
   },
 
   containerDadosPrincipais: {

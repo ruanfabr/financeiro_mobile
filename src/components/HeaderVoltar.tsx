@@ -42,7 +42,8 @@ const styleContainer = StyleSheet.create({
     container: {
         flexDirection: "row",
         paddingBlock: 8,
-        justifyContent: "space-between"
+        justifyContent: "space-between",
+        marginBlockEnd: 16
     },
 
     linha: {

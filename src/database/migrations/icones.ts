@@ -28,7 +28,7 @@ export async function icones(db: SQLiteDatabase) {
         ('FontAwesome', 'shopping-cart', 'mercado'),
         ('Ionicons', 'book', 'livro'),
         ('Ionicons', 'game-controller', 'videogame'),
-        ('Ionicons', 'barbell', 'barbearia'),
+        ('Ionicons', 'barbell', 'esportes'),
         ('Ionicons', 'car', 'carro'),
         ('Ionicons', 'fast-food-sharp', 'comida'),
         ('Ionicons', 'school', 'educação'),
