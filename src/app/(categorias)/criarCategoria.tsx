@@ -11,8 +11,9 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
-import { View, Text, useWindowDimensions, StyleSheet } from "react-native";
+import { View, Text, useWindowDimensions, StyleSheet, Pressable } from "react-native";
 import z from "zod";
+import { TrazerIcones } from "@/components/trazerIcones";
 
 
 const categoriaCadastroSchema = z.object({
@@ -31,6 +32,7 @@ type categoriaCadastro = {
 }
 
 type dbIcones = {
+    id: string;
     grupo_icone: string;
     import_name: string;
     nome_icone: string;
@@ -48,6 +50,7 @@ export default function CriarCategoria() {
 
     const {width} = useWindowDimensions()
     const [listaIcones, setListaIcones] = useState<dbIcones[]>([])
+    const [iconeSelecionado, setIconeSelecionado] = useState<dbIcones | null>(null)
 
     const db = useSQLiteContext()
 
@@ -88,7 +91,7 @@ export default function CriarCategoria() {
         <ScreenWrapper>
         <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
         <HeaderVoltar titulo="Criar Categoria"/>
-            <View>
+            <View style={styleContainer.containerInputs}>
                 <InputText
                 control={control}
                 name="nomeCategoria"
@@ -108,54 +111,37 @@ export default function CriarCategoria() {
                 clearErrors={clearErrors}
                 />
 
-                <View style={{padding: 15, backgroundColor: colors.surface}}>
-                    <Text>
-                        teste
-                    </Text>
-                </View>
 
+                <View style={{padding: 15, backgroundColor: colors.surface}}>
+                    {
+                    iconeSelecionado?
+                    <TrazerIcones
+                    grupo_icone={iconeSelecionado?.grupo_icone}
+                    import_nome={iconeSelecionado?.import_name}
+                    cor={colors.purple}
+                    />
+                    :
+                    null
+                    }
+                </View>
                 <View style={styleContainer.listaIconeContainer}>
                     {
                         listaIcones.map((icone) => {
-                            if(icone.grupo_icone == 'FontAwesome6'){
                             return(
-                                <View
-                                key={icone.import_name}
+                                <Pressable
+                                onPress={() => {
+                                    setIconeSelecionado(icone)
+                                }}
+                                style={[styleContainer.iconeComponent, {backgroundColor: icone.id == iconeSelecionado?.id? colors.purpleSoft:null}]}
+                                key={icone.id}
                                 >
-                                    <FontAwesome6
-                                    name={icone.import_name as keyof typeof FontAwesome6.glyphMap}
-                                    size={width * 0.08}
-                                    color={colors.textFaint}
-                                    />
-                                </View>
+                                <TrazerIcones
+                                grupo_icone={icone.grupo_icone}
+                                import_nome={icone.import_name}
+                                cor={icone.id == iconeSelecionado?.id? colors.purple:colors.textFaint}
+                                />
+                                </Pressable>
                             )
-                            }
-                            else if (icone.grupo_icone == 'FontAwesome'){
-                            return(
-                                <View
-                                key={icone.import_name}
-                                >
-                                    <FontAwesome
-                                    name={icone.import_name as keyof typeof FontAwesome.glyphMap}
-                                    size={width * 0.08}
-                                    color={colors.textFaint}
-                                    />
-                                </View>
-                            )
-                            }
-                            else if (icone.grupo_icone == 'Ionicons'){
-                            return(
-                                <View
-                                key={icone.import_name}
-                                >
-                                    <Ionicons
-                                    name={icone.import_name as keyof typeof Ionicons.glyphMap}
-                                    size={width * 0.08}
-                                    color={colors.textFaint}
-                                    />
-                                </View>
-                            )
-                            }
                         })
                     }
                 </View>
@@ -167,9 +153,21 @@ export default function CriarCategoria() {
 
 
 const styleContainer = StyleSheet.create({
+    containerInputs: {
+        rowGap: 28
+    },
 
     listaIconeContainer: {
         flexDirection: 'row',
-        justifyContent: 'space-around'
+        flexWrap: 'wrap',
+        columnGap: 5.3,
+        rowGap: 7
+    },
+    iconeComponent: {
+        width: '15.4%',
+        padding: 8,
+        backgroundColor: colors.surface,
+        borderRadius: 7,
+        alignItems: 'center'
     }
 })
