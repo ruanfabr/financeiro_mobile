@@ -1,11 +1,14 @@
 import { HeaderVoltar } from "@/components/HeaderVoltar";
+import { ButtonComponent } from "@/components/input/Button";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import { colors } from "@/theme/colors";
-import { BottomSheetBackdrop, BottomSheetBackdropProps, BottomSheetModal } from "@gorhom/bottom-sheet";
+import { fonts } from "@/theme/typography";
+import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
+import { BottomSheetBackdrop, BottomSheetBackdropProps, BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 
 
@@ -22,6 +25,7 @@ export default function MeusCartoes(){
 
     const router = useRouter();
     const db = useSQLiteContext();
+    const { width } = useWindowDimensions();
 
     const sheetRef = useRef<BottomSheetModal>(null)
     const snapPoints = useMemo(() => ["24.4%"], [])
@@ -77,10 +81,43 @@ export default function MeusCartoes(){
             handleIndicatorStyle={{backgroundColor: colors.border,
             width: 40}}
             >
-            <Text>
-                oi
-            </Text>
+                <BottomSheetView style={{paddingInline: 24,paddingBottom: 45, paddingTop: 20, gap: 35}}>
+                    <Pressable style={styleContainer.btOpcoes} onPress={() => {
+                        sheetRef.current?.dismiss()
+                        router.push({
+                            pathname: '/administrarCartao'
+                        })
+                    }}>
+                        <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.purpleSoft}]}>
+                            <FontAwesome6 name="square-plus" size={width * 0.07} color={colors.purple}/>
+                        </View>
+                        <Text style={[styleContainer.textoOpcoes, {color: colors.text}]}>
+                            Adicionar Cartão
+                        </Text>
+                    </Pressable>
+                </BottomSheetView>
             </BottomSheetModal>
         )
     }
 }
+
+
+const styleContainer = StyleSheet.create({
+
+
+    // MODAL
+    textoOpcoes: {
+        fontFamily: fonts.bodyBold,
+        fontSize: 17
+    },
+    btOpcoes: {
+        flexDirection: 'row',
+        alignItems: "center",
+        gap: 15
+    },
+    iconOpcoes: {
+        padding: 10,
+        borderRadius: 8
+    },
+
+})
