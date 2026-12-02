@@ -50,18 +50,20 @@ export default function AdministrarCartao(){
             <HeaderVoltar titulo={idCartao? 'Editar Cartão':'Adicionar Cartão'}/>
 
                 <View style={{gap: 35}}>
-                    <View style={{width: 'auto', height: '30%', backgroundColor: 'red'}}>
+                    <View style={{width: 'auto', height: '30%', backgroundColor: 'red', borderRadius: 11}}>
                         <Text>
                             Nome Cartão
                         </Text>
 
-                        <Text>
-                            Vence dia X
-                        </Text>
+                        <View>
+                            <Text>
+                                Vence dia X
+                            </Text>
 
-                        <Text>
-                            Fecha dia Y
-                        </Text>
+                            <Text>
+                                Fecha dia Y
+                            </Text>
+                        </View>
                     </View>
 
                     <View style={{gap: 25}}>
