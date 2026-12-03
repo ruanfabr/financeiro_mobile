@@ -1,4 +1,5 @@
 import { HeaderVoltar } from "@/components/HeaderVoltar";
+import { ButtonComponent } from "@/components/input/Button";
 import { InputSelect } from "@/components/input/InputSelect";
 import { InputText } from "@/components/input/InputText";
 import { ModalUp } from "@/components/modalUp";
@@ -7,7 +8,8 @@ import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -36,6 +38,8 @@ type campoDataType = 'diaFechamento' | 'diaVencimento'
 
 export default function AdministrarCartao(){
 
+    const router = useRouter();
+    const db = useSQLiteContext();
     const sheetRef = useRef<BottomSheetModal>(null);
     const { idCartao } = useLocalSearchParams<localParamsType>();
     const [campoData, setCampoData] = useState<campoDataType>('diaFechamento')
@@ -56,6 +60,49 @@ export default function AdministrarCartao(){
     function selecionarDia(campo: campoDataType) {
         setCampoData(campo)
         sheetRef.current?.present()
+    }
+
+    async function criarCartao(data: cartaoSchemaType){
+        await db.runAsync(`
+            INSERT INTO cartoes
+            (
+            nome_cartao,
+            dt_fechamentoFatura,
+            dt_vencimentoFatura
+            )
+            values
+            (?, ?, ?)
+            `,
+            data.nomeCartao,
+            data.diaFechamento,
+            data.diaVencimento
+        )
+        .then(() => {
+            router.back()
+        })
+        .catch((err) => { console.log(err) })
+    }
+
+    async function editarCartao(data: cartaoSchemaType){
+        await db.runAsync(`
+            UPDATE cartoes
+            set nome_cartao = ?, dt_fechamentoFatura = ?, dt_vencimentoFatura = ?
+            WHERE id = ?
+            `,
+            data.nomeCartao,
+            data.diaFechamento,
+            data.diaVencimento,
+            idCartao
+        )
+    }
+
+    async function exCluirCartao(){
+        await db.runAsync(`
+            DELETE FROM cartoes
+            where id = ?
+            `,
+            idCartao
+        )
     }
 
     return(
@@ -126,6 +173,19 @@ export default function AdministrarCartao(){
                         </View>
                     </View>
                 </View>
+
+
+            <View style={{marginTop: 'auto', marginBottom: 5}}>
+                <ButtonComponent
+                label={idCartao? "Editar":"Salvar"}
+                onPress={() => {
+                    idCartao?
+                    handleSubmit(editarCartao, (err) => {console.log(err)})()
+                    :
+                    handleSubmit(criarCartao, (err) => {console.log(err)})()
+                }}
+                />
+            </View>
             </View>
 
             <ModalUp
@@ -210,6 +270,6 @@ const styleContainer = StyleSheet.create({
     textoComponenteDia: {
         color: colors.text,
         fontFamily: fonts.displaySemiBold,
-        fontSize: 18
+        fontSize: 16.5
     }
 })

@@ -15,6 +15,8 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 type resumoCartoesTP = {
     id: number;
     nomeCartao: string;
+    dt_fechamentoFatura: string;
+    dt_VencimentoFatura: string;
     valorGasto: number;
     valorGanho: number;
     dataFatura: string;
@@ -45,7 +47,10 @@ export default function MeusCartoes(){
                 const resumoCartoesDB = await db.getAllAsync<resumoCartoesTP>(
                     `
                     SELECT
-                        c.nome_cartao as nomeCartao
+                        c.id
+                        ,c.nome_cartao as nomeCartao
+                        ,c.dt_fechamentoFatura
+                        ,c.dt_VencimentoFatura
                         ,m.valor
                         ,m.tipo_movimentacao
                     FROM cartoes c
@@ -63,6 +68,34 @@ export default function MeusCartoes(){
             <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15}}>
                 <HeaderVoltar titulo="Meus Cartões" pressOpcoes={() => sheetRef.current?.present()}/>
 
+                <View>
+                    {
+                        resumoCartoes.map((item) => (
+                            <View
+                            key={item.id}
+                            >
+                            <View style={styleContainer.cardVisualContainer}>
+                                <View style={styleContainer.cardChip}/>
+                                <View>
+                                    <Text style={styleContainer.nomeCartaoCard}>
+                                        {item.nomeCartao}
+                                    </Text>
+
+                                    <View style={styleContainer.containerDataCard}>
+                                        <Text style={styleContainer.datasCartaoCard}>
+                                            Vence dia {item.dt_VencimentoFatura}
+                                        </Text>
+                                        <View style={{width: '2%', aspectRatio: 1, borderRadius: 100, backgroundColor:colors.text, alignSelf: 'center'}}/>
+                                        <Text style={styleContainer.datasCartaoCard}>
+                                            Fecha dia {item.dt_fechamentoFatura}
+                                        </Text>
+                                    </View>
+                                </View>
+                            </View>
+                            </View>
+                        ))
+                    }
+                </View>
 
             </View>
             {upModal()}
@@ -103,6 +136,41 @@ export default function MeusCartoes(){
 
 
 const styleContainer = StyleSheet.create({
+    //CARTÃO
+    cardVisualContainer: {
+        width: 'auto',
+        height: '30%',
+        backgroundColor: colors.red,
+        borderRadius: 11,
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap:25,
+        paddingInline: 25,
+    },
+
+    cardChip: {
+        width: '14%',
+        height: '20%',
+        backgroundColor: 'yellow',
+        borderRadius: 8
+    },
+
+    nomeCartaoCard: {
+        fontFamily: fonts.displayBold,
+        color: colors.text,
+        fontSize: 23
+    },
+
+    containerDataCard: {
+        flexDirection:'row',
+        gap: 15
+    },
+
+    datasCartaoCard: {
+        fontFamily: fonts.bodyBold,
+        color: colors.text,
+        fontSize: 15
+    },
 
 
     // MODAL

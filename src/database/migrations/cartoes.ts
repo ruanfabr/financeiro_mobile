@@ -9,6 +9,7 @@ export async function cartoes(db: SQLiteDatabase) {
         id INTEGER PRIMARY KEY
         ,nome_cartao TEXT NOT NULL
         ,dt_fechamentoFatura DATETIME
+        ,dt_vencimentoFatura DATETIME
         )
         `)
 }
