@@ -1,11 +1,16 @@
 import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { InputSelect } from "@/components/input/InputSelect";
 import { InputText } from "@/components/input/InputText";
+import { ModalUp } from "@/components/modalUp";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
+import { colors } from "@/theme/colors";
+import { fonts } from "@/theme/typography";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams } from "expo-router";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import z from "zod";
 
 
@@ -21,22 +26,26 @@ const cartaoSchema = z.object({
 
 type cartaoSchemaType = z.infer<typeof cartaoSchema>
 
-type diasMesType = { label: string, value: string }
+type diasMesType = { dia: string }
 const diasMes: diasMesType[] = []
 for (let i = 1; i <= 31; i++){
-    diasMes.push({label: String(i), value: String(i)})
+    diasMes.push({dia: String(i)})
 }
+
+type campoDataType = 'diaFechamento' | 'diaVencimento'
 
 export default function AdministrarCartao(){
 
-    const { idCartao } = useLocalSearchParams<localParamsType>()
-    console.log(diasMes)
+    const sheetRef = useRef<BottomSheetModal>(null);
+    const { idCartao } = useLocalSearchParams<localParamsType>();
+    const [campoData, setCampoData] = useState<campoDataType>('diaFechamento')
     const {
         control,
         clearErrors,
         handleSubmit,
         reset,
         watch,
+        setValue,
         formState: { errors }
     } = useForm<cartaoSchemaType>({
         resolver: zodResolver(cartaoSchema),
@@ -44,25 +53,33 @@ export default function AdministrarCartao(){
         reValidateMode: "onSubmit",
     })
 
+    function selecionarDia(campo: campoDataType) {
+        setCampoData(campo)
+        sheetRef.current?.present()
+    }
+
     return(
         <ScreenWrapper>
             <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
             <HeaderVoltar titulo={idCartao? 'Editar Cartão':'Adicionar Cartão'}/>
 
                 <View style={{gap: 35}}>
-                    <View style={{width: 'auto', height: '30%', backgroundColor: 'red', borderRadius: 11}}>
-                        <Text>
-                            Nome Cartão
-                        </Text>
-
+                    <View style={styleContainer.cardVisualContainer}>
+                        <View style={styleContainer.cardChip}/>
                         <View>
-                            <Text>
-                                Vence dia X
+                            <Text style={styleContainer.nomeCartaoCard}>
+                                {watch('nomeCartao')??'Nome do cartão'}
                             </Text>
 
-                            <Text>
-                                Fecha dia Y
-                            </Text>
+                            <View style={styleContainer.containerDataCard}>
+                                <Text style={styleContainer.datasCartaoCard}>
+                                    Vence dia {watch('diaVencimento')??0}
+                                </Text>
+                                <View style={{width: '2%', aspectRatio: 1, borderRadius: 100, backgroundColor:colors.text, alignSelf: 'center'}}/>
+                                <Text style={styleContainer.datasCartaoCard}>
+                                    Fecha dia {watch('diaFechamento')??0}
+                                </Text>
+                            </View>
                         </View>
                     </View>
 
@@ -76,26 +93,123 @@ export default function AdministrarCartao(){
                         error={errors.nomeCartao?.message}
                         />
 
-                        <InputSelect
-                        control={control}
-                        name="diaFechamento"
-                        label="Dia Fechamento do cartão"
-                        titulo="Dia Fechamento do cartão"
-                        clearErrors={clearErrors}
-                        opcoes={diasMes}
-                        />
+                        <View style={{flexDirection: 'row', flex: 1, gap: 15}}>
+                            <Pressable
+                            style={{flex: 1}}
+                            onPress={() => selecionarDia('diaVencimento')}
+                            >
+                            <View style={{pointerEvents: 'none'}}>
+                                <InputText
+                                control={control}
+                                name="diaVencimento"
+                                label="Dia do vencimento"
+                                placeholder="Dia do vencimento"
+                                clearErrors={clearErrors}
+                                />
+                            </View>
+                            </Pressable>
 
-                        <InputSelect
-                        control={control}
-                        name="diaVencimento"
-                        label="Dia vencimento do cartão"
-                        titulo="Dia vencimento do cartão"
-                        clearErrors={clearErrors}
-                        opcoes={diasMes}
-                        />
+                            <Pressable
+                            style={{flex: 1}}
+                            onPress={() => selecionarDia('diaFechamento')}
+                            >
+                            <View style={{pointerEvents: 'none'}}>
+                                <InputText
+                                control={control}
+                                name="diaFechamento"
+                                label="Dia do Fechamento"
+                                placeholder="Dia do Fechamento"
+                                clearErrors={clearErrors}
+                                />
+                            </View>
+                            </Pressable>
+                        </View>
                     </View>
                 </View>
             </View>
+
+            <ModalUp
+            sheetRef={sheetRef}
+            snapPointValue={["38%", "38%"]}
+            >
+                <View style={styleContainer.containerData}>
+                {
+                    diasMes.map((item) => (
+                            <Pressable style={[styleContainer.componenteDia, {backgroundColor: watch(campoData) == item.dia? colors.purple:colors.surfaceRaised}]}
+                            key={item.dia}
+                            onPress={() => {
+                                setValue(campoData, item.dia)
+                                sheetRef.current?.dismiss()
+                            }}
+                            >
+                                <Text style={styleContainer.textoComponenteDia}>
+                                    {item.dia}
+                                </Text>
+                            </Pressable>
+                    ))
+                }
+                </View>
+            </ModalUp>
         </ScreenWrapper>
     )
 }
+
+
+const styleContainer = StyleSheet.create({
+    // VISUAL CARTÃO
+    cardVisualContainer: {
+        width: 'auto',
+        height: '30%',
+        backgroundColor: colors.red,
+        borderRadius: 11,
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap:25,
+        paddingInline: 25
+    },
+
+    cardChip: {
+        width: '14%',
+        height: '20%',
+        backgroundColor: 'yellow',
+        borderRadius: 8
+    },
+
+    nomeCartaoCard: {
+        fontFamily: fonts.displayBold,
+        color: colors.text,
+        fontSize: 23
+    },
+
+    containerDataCard: {
+        flexDirection:'row',
+        gap: 15
+    },
+
+    datasCartaoCard: {
+        fontFamily: fonts.bodyBold,
+        color: colors.text,
+        fontSize: 15
+    },
+
+    // MODAL DATA
+    containerData: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8
+    },
+
+    componenteDia: {
+        width: '12%',
+        height: 'auto',
+        alignItems: 'center',
+        padding: 8,
+        borderRadius: 9
+    },
+
+    textoComponenteDia: {
+        color: colors.text,
+        fontFamily: fonts.displaySemiBold,
+        fontSize: 18
+    }
+})

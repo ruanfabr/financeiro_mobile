@@ -155,8 +155,8 @@ export function InputSelect <T extends FieldValues>({
 
 const styleComponent = StyleSheet.create({
     textLabel: {
-        fontFamily: fonts.bodySemiBold,
-        fontSize: 13.7,
+        fontFamily: fonts.bodyBold,
+        fontSize: 16,
         color: colors.textMuted,
         paddingLeft: 5,
         paddingBottom: 5
