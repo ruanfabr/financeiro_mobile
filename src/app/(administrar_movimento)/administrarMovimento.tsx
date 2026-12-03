@@ -142,6 +142,17 @@ export default function GerandoGasto() {
     }, [])
   )
 
+  useFocusEffect(
+    useCallback(() => {
+      async function valoresSelect(){
+        const categorias = await db.getAllAsync(`
+          SELECT
+            
+          `)
+      }
+    }, [])
+  )
+
   async function salvarMovimentacao(data: movimentoGastoFormData) {
     console.log('salva')
     await db.runAsync(

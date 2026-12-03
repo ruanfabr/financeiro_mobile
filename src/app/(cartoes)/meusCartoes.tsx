@@ -16,7 +16,7 @@ type resumoCartoesTP = {
     id: number;
     nomeCartao: string;
     dt_fechamentoFatura: string;
-    dt_VencimentoFatura: string;
+    dt_vencimentoFatura: string;
     valorGasto: number;
     valorGanho: number;
     dataFatura: string;
@@ -50,7 +50,7 @@ export default function MeusCartoes(){
                         c.id
                         ,c.nome_cartao as nomeCartao
                         ,c.dt_fechamentoFatura
-                        ,c.dt_VencimentoFatura
+                        ,c.dt_vencimentoFatura
                         ,m.valor
                         ,m.tipo_movimentacao
                     FROM cartoes c
@@ -83,7 +83,7 @@ export default function MeusCartoes(){
 
                                     <View style={styleContainer.containerDataCard}>
                                         <Text style={styleContainer.datasCartaoCard}>
-                                            Vence dia {item.dt_VencimentoFatura}
+                                            Vence dia {item.dt_vencimentoFatura}
                                         </Text>
                                         <View style={{width: '2%', aspectRatio: 1, borderRadius: 100, backgroundColor:colors.text, alignSelf: 'center'}}/>
                                         <Text style={styleContainer.datasCartaoCard}>
@@ -139,7 +139,7 @@ const styleContainer = StyleSheet.create({
     //CARTÃO
     cardVisualContainer: {
         width: 'auto',
-        height: '30%',
+        height: '58%',
         backgroundColor: colors.red,
         borderRadius: 11,
         alignItems: 'center',
