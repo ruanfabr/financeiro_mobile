@@ -1,15 +1,18 @@
 import { useCallback, useMemo, useRef } from "react"
-import { View, Text, Pressable, StyleSheet } from "react-native"
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { Controller, Control, FieldValues, Path, UseFormClearErrors } from "react-hook-form"
 import { BottomSheetModal, BottomSheetBackdrop, BottomSheetView, BottomSheetBackdropProps } from "@gorhom/bottom-sheet"
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6"
 import { colors } from "@/theme/colors"
 import { fonts } from "@/theme/typography"
+import { TrazerIcones } from "../trazerIcones"
 
 type Opcao = {
-    label: string
-    value: string | number
-    icone?: string
+    label: string;
+    value: string | number;
+    icone?: string;
+    grupo_icone?: string;
+    import_name?: string;
 }
 
 interface InputSelectProps <T extends FieldValues> {
@@ -35,7 +38,7 @@ export function InputSelect <T extends FieldValues>({
     }: InputSelectProps<T>) {
     const sheetRef = useRef<BottomSheetModal>(null)
     const snapPoints = useMemo(() => ["55%"], [])
-
+    const { width } = useWindowDimensions()
     const renderBackdrop = useCallback(
         (props: BottomSheetBackdropProps) => (
             <BottomSheetBackdrop
@@ -101,11 +104,17 @@ export function InputSelect <T extends FieldValues>({
                                     }}
                                     >
                                         <View style={styleComponent.opcaoEsquerda}>
-                                            {opcao.icone && (
-                                                <View style={styleComponent.opcaoIcone}>
-                                                    <FontAwesome6 name={opcao.icone} size={16} color={colors.purple} />
-                                                </View>
-                                            )}
+                                                {
+                                                    opcao.grupo_icone && opcao.import_name && 
+                                                    <View style={styleComponent.opcaoIcone}>
+                                                        <TrazerIcones
+                                                        grupo_icone={opcao.grupo_icone}
+                                                        import_nome={opcao.import_name}
+                                                        tamanho={width * 0.07}
+                                                        cor={colors.purple}
+                                                        />
+                                                    </View>
+                                                }
                                             <Text style={[styleComponent.opcaoTexto, ativo && styleComponent.opcaoTextoAtivo]}>
                                                 {opcao.label}
                                             </Text>
@@ -235,8 +244,8 @@ const styleComponent = StyleSheet.create({
     },
 
     opcaoIcone: {
-        width: 35,
-        height: 35,
+        width: 45,
+        height: 45,
         borderRadius: 9,
         backgroundColor: colors.purpleSoft,
         alignItems: "center",

@@ -71,8 +71,14 @@ export default function MeusCartoes(){
                 <View>
                     {
                         resumoCartoes.map((item) => (
-                            <View
+                            <Pressable
                             key={item.id}
+                            onPress={() => {
+                                router.push({
+                                    pathname: '/administrarCartao',
+                                    params: {idCartao: item.id}
+                                })
+                            }}
                             >
                             <View style={styleContainer.cardVisualContainer}>
                                 <View style={styleContainer.cardChip}/>
@@ -92,7 +98,7 @@ export default function MeusCartoes(){
                                     </View>
                                 </View>
                             </View>
-                            </View>
+                            </Pressable>
                         ))
                     }
                 </View>

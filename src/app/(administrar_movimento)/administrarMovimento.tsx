@@ -11,20 +11,13 @@ import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { InputDate } from "@/components/input/InputDate";
 import { InputCheckbox } from "@/components/input/checkBox";
-import { useCallback } from "react";
-
-const categoriasGasto = [
-  { label: "Alimentação", value: 1, icone: "utensils" },
-  { label: "Casa", value: 2, icone: "house" },
-  { label: "Transporte", value: 3, icone: "car" },
-  { label: "Lazer", value: 4, icone: "gamepad" },
-  { label: "Outro", value: 5, icone: "ellipsis" },
-];
+import { useCallback, useState } from "react";
 
 const movimentoGastoSchema = z.object({
   tituloMovimentacao: z.string().min(3, "Pelo menos 3 caracteres"),
   valorMovimentacao: z.number().min(0.01, "Valor inválido").nonnegative(),
   descricaoMovimentacao: z.string().nullish(),
+  banco: z.number().nullish(),
   // dataMovimentacao: z.date()
   dataMovimentacao: z.string(), // PARA VIÉS DE TESTE, DESABILITAR DEPOIS
   recorrente: z.number(),
@@ -62,6 +55,7 @@ type Movimentacoes = {
     parcelas_restantes: number | null;
     parcelas_pagas: number | null;
     valor_parcela: number | null;
+    id_bancoMovimentado: number | null;
 }
 
 type movimentoGastoFormData = z.infer<typeof movimentoGastoSchema>;
@@ -71,8 +65,25 @@ type localSearch = {
   tipoMovimentacaoURL: string;
 }
 
+type categoriasType = {
+    id: string;
+    nome_categoria: string;
+    tipo_movimentacao: string;
+    icone: string;
+    grupo_icone: string;
+    import_name: string;
+}
+
+type bancoType = {
+  id: string;
+  nomeCartao: string;
+}
+
 export default function GerandoGasto() {
   const { id, tipoMovimentacaoURL } = useLocalSearchParams<localSearch>();
+  const [categoriasLista, setCategoriasLista] = useState<categoriasType[]>([])
+  const [bancosLista, setBancosLista] = useState<bancoType[]>([])
+
   const router = useRouter()
   const db = useSQLiteContext();
   const {
@@ -90,6 +101,7 @@ export default function GerandoGasto() {
       dataMovimentacao: String(new Date().toISOString().split('T')[0]),
       parcela: 0,
       recorrente: 0,
+      parcelas_pagas: 0
     }
   });
 
@@ -114,7 +126,7 @@ export default function GerandoGasto() {
               m.recorrente,
               m.status_movimentacao,
               m.tipo_movimentacao,
-              m.icone,
+              m.id_bancoMovimentado,
               mp.parcelas_restantes,
               mp.parcelas_pagas,
               mp.valor_parcela
@@ -135,7 +147,8 @@ export default function GerandoGasto() {
           valor_parcela: movimento?.valor_parcela ?? undefined,
           parcela: movimento?.parcelas_restantes && movimento.parcelas_restantes > 0? 1:0,
           parcelas_restantes: movimento?.parcelas_restantes ?? undefined,
-          parcelas_pagas: movimento?.parcelas_pagas ?? undefined
+          parcelas_pagas: movimento?.parcelas_pagas ?? undefined,
+          banco: movimento?.id_bancoMovimentado ?? null
         })
       }
       verMovimentoGasto()
@@ -145,11 +158,32 @@ export default function GerandoGasto() {
   useFocusEffect(
     useCallback(() => {
       async function valoresSelect(){
-        const categorias = await db.getAllAsync(`
+        const categorias = await db.getAllAsync<categoriasType>(`
           SELECT
-            
-          `)
+            c.id
+            ,c.nome_categoria
+            ,c.tipo_movimentacao
+            ,c.icone
+            ,i.grupo_icone
+            ,i.import_name
+          FROM categorias c
+          JOIN icones i on c.icone = i.id
+          WHERE c.tipo_movimentacao = ? and c.tipo_movimentacao = 3
+          `,
+          tipoMovimentacaoURL == 'Ganho' ? '1':'2'
+        )
+        setCategoriasLista(categorias)
+
+        const bancosCadastrados = await db.getAllAsync<bancoType>(`
+            SELECT
+              id
+              ,nome_cartao as nomeCartao
+            FROM cartoes
+            `
+          )
+        setBancosLista(bancosCadastrados)
       }
+      valoresSelect()
     }, [])
   )
 
@@ -165,7 +199,7 @@ export default function GerandoGasto() {
             tipo_movimentacao,
             recorrente,
             categoria,
-            icone
+            id_bancoMovimentado,
             )
             values
             (
@@ -179,7 +213,7 @@ export default function GerandoGasto() {
       tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
       data.recorrente,
       data.categoria,
-      null,
+      data.banco?? null,
     )
     .then(async (res) => {
       console.log(data.parcela)
@@ -218,7 +252,7 @@ export default function GerandoGasto() {
         data_emitida = ?,
         recorrente = ?,
         categoria = ?,
-        icone = ?
+        id_bancoMovimentado = ?
       WHERE id = ?
       `,
       data.tituloMovimentacao,
@@ -227,7 +261,7 @@ export default function GerandoGasto() {
       data.dataMovimentacao,
       data.recorrente,
       data.categoria,
-      null,
+      data.banco?? null,
       id?? null
     ).then(async () => {
       console.log(data.parcela)
@@ -299,7 +333,7 @@ export default function GerandoGasto() {
             <InputText
               control={control}
               name="valorMovimentacao"
-              label="Valor"
+              label="Valor Total"
               clearErrors={clearErrors}
               keyboardType="numeric"
               type="real"
@@ -370,7 +404,17 @@ export default function GerandoGasto() {
             name="categoria"
             label="Categoria"
             titulo={`Categoria do ${capitalize(tipoMovimentacaoURL)}`}
-            opcoes={categoriasGasto}
+            opcoes={categoriasLista? categoriasLista.map((item) => ({label: item.nome_categoria, value: item.id, grupo_icone: item.grupo_icone, import_name: item.import_name})):[]}
+            clearErrors={clearErrors}
+            error={errors.categoria?.message}
+            />
+
+            <InputSelect
+            control={control}
+            name="banco"
+            label="Banco Movimentado"
+            titulo="Banco Movimentado"
+            opcoes={bancosLista? bancosLista.map((item) => ({label:item.nomeCartao, value:item.id})):[]}
             clearErrors={clearErrors}
             error={errors.categoria?.message}
             />

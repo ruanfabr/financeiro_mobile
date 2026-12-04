@@ -8,9 +8,9 @@ import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import z from "zod";
@@ -35,6 +35,11 @@ for (let i = 1; i <= 31; i++){
 }
 
 type campoDataType = 'diaFechamento' | 'diaVencimento'
+type infoCartaoType = {
+    nomeCartao: string;
+    dt_fechamentoFatura: string;
+    dt_vencimentoFatura: string;
+}
 
 export default function AdministrarCartao(){
 
@@ -43,6 +48,7 @@ export default function AdministrarCartao(){
     const sheetRef = useRef<BottomSheetModal>(null);
     const { idCartao } = useLocalSearchParams<localParamsType>();
     const [campoData, setCampoData] = useState<campoDataType>('diaFechamento')
+    const [infoCartao, setInfoCartao] = useState<infoCartaoType | null>(null);
     const {
         control,
         clearErrors,
@@ -61,6 +67,31 @@ export default function AdministrarCartao(){
         setCampoData(campo)
         sheetRef.current?.present()
     }
+
+    useFocusEffect(
+        useCallback(() => {
+            async function infoBanco(){
+                const info = await db.getFirstAsync<infoCartaoType>(
+                    `
+                    SELECT
+                        nome_cartao as nomeCartao
+                        ,dt_fechamentoFatura
+                        ,dt_vencimentoFatura
+                    FROM cartoes
+                    WHERE id = ?
+                    `,
+                    idCartao
+                )
+                setInfoCartao(info?? null)
+                reset({
+                    nomeCartao: info?.nomeCartao,
+                    diaFechamento: info?.dt_fechamentoFatura,
+                    diaVencimento: info?.dt_vencimentoFatura
+                })
+            }
+            infoBanco()
+        }, [])
+    )
 
     async function criarCartao(data: cartaoSchemaType){
         await db.runAsync(`
