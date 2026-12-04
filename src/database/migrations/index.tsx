@@ -3,9 +3,13 @@ import { movimentoRecorrente } from "./movimento_recorrente";
 import { categorias } from "./categorias";
 import { SQLiteDatabase } from "expo-sqlite";
 import { movimentacoes } from "./movimentacoes";
+import { bancos } from "./bancos";
+import { icones } from "./icones";
 
 const migrations = [
+    icones,
     categorias,
+    bancos,
     movimentacoes,
     movimentoParcelado,
     movimentoRecorrente

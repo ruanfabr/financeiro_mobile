@@ -1,15 +1,18 @@
 import { useCallback, useMemo, useRef } from "react"
-import { View, Text, Pressable, StyleSheet } from "react-native"
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { Controller, Control, FieldValues, Path, UseFormClearErrors } from "react-hook-form"
 import { BottomSheetModal, BottomSheetBackdrop, BottomSheetView, BottomSheetBackdropProps } from "@gorhom/bottom-sheet"
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6"
 import { colors } from "@/theme/colors"
 import { fonts } from "@/theme/typography"
+import { TrazerIcones } from "../trazerIcones"
 
 type Opcao = {
-    label: string
-    value: string | number
-    icone?: string
+    label: string;
+    value: string | number;
+    icone?: string;
+    grupo_icone?: string;
+    import_name?: string;
 }
 
 interface InputSelectProps <T extends FieldValues> {
@@ -18,6 +21,7 @@ interface InputSelectProps <T extends FieldValues> {
     label?: string
     error?: string
     clearErrors?: UseFormClearErrors<T>
+    tipoSelect?: 'lista' | 'sistemOpt';
     titulo: string
     opcoes: Opcao[]
 }
@@ -28,12 +32,13 @@ export function InputSelect <T extends FieldValues>({
     label,
     error,
     clearErrors,
+    tipoSelect = 'lista',
     titulo,
     opcoes,
     }: InputSelectProps<T>) {
     const sheetRef = useRef<BottomSheetModal>(null)
     const snapPoints = useMemo(() => ["55%"], [])
-
+    const { width } = useWindowDimensions()
     const renderBackdrop = useCallback(
         (props: BottomSheetBackdropProps) => (
             <BottomSheetBackdrop
@@ -56,7 +61,8 @@ export function InputSelect <T extends FieldValues>({
             name={name}
             render={({ field: { onChange, value } }) => {
                 const selecionado = opcoes.find((opcao) => opcao.value === value)
-
+                
+                if (tipoSelect == 'lista'){
                 return (
                     <>
                     <Pressable style={styleComponent.campo} onPress={() => sheetRef.current?.present()}>
@@ -98,11 +104,17 @@ export function InputSelect <T extends FieldValues>({
                                     }}
                                     >
                                         <View style={styleComponent.opcaoEsquerda}>
-                                            {opcao.icone && (
-                                                <View style={styleComponent.opcaoIcone}>
-                                                    <FontAwesome6 name={opcao.icone} size={16} color={colors.purple} />
-                                                </View>
-                                            )}
+                                                {
+                                                    opcao.grupo_icone && opcao.import_name && 
+                                                    <View style={styleComponent.opcaoIcone}>
+                                                        <TrazerIcones
+                                                        grupo_icone={opcao.grupo_icone}
+                                                        import_nome={opcao.import_name}
+                                                        tamanho={width * 0.07}
+                                                        cor={colors.purple}
+                                                        />
+                                                    </View>
+                                                }
                                             <Text style={[styleComponent.opcaoTexto, ativo && styleComponent.opcaoTextoAtivo]}>
                                                 {opcao.label}
                                             </Text>
@@ -116,6 +128,32 @@ export function InputSelect <T extends FieldValues>({
                     </BottomSheetModal>
                     </>
                 )
+            }
+            else {
+                return (
+                    <>
+                    <View style={styleComponentGrade.containerGrade}>
+                    {
+                    opcoes.map((opcao) => {
+                        return (
+                        <Pressable key={opcao.label}
+                        style={[styleComponentGrade.containerComponente, {backgroundColor: (opcao.label).toLocaleLowerCase() == 'ganho' && opcao.value == value? colors.greenSoft : (opcao.label).toLocaleLowerCase() == 'gasto' && opcao.value == value? colors.redSoft : opcao.value == value? colors.purpleSoft:null}]}
+                        onPress={() => {
+                            onChange(opcao.value)
+                        }}
+                        >
+                            <View>
+                                <Text style={[styleComponentGrade.textoComponente, {color: (opcao.label).toLocaleLowerCase() == 'ganho' && opcao.value == value? colors.green : (opcao.label).toLocaleLowerCase() == 'gasto' && opcao.value == value? colors.red : opcao.value == value? colors.purple: colors.textFaint}]}>
+                                    {opcao.label}    
+                                </Text>
+                            </View>    
+                        </Pressable>
+                        )})
+                    }
+                    </View>
+                    </>
+                )
+            }
             }}
             />
 
@@ -126,8 +164,8 @@ export function InputSelect <T extends FieldValues>({
 
 const styleComponent = StyleSheet.create({
     textLabel: {
-        fontFamily: fonts.bodySemiBold,
-        fontSize: 13.7,
+        fontFamily: fonts.bodyBold,
+        fontSize: 16,
         color: colors.textMuted,
         paddingLeft: 5,
         paddingBottom: 5
@@ -206,8 +244,8 @@ const styleComponent = StyleSheet.create({
     },
 
     opcaoIcone: {
-        width: 35,
-        height: 35,
+        width: 45,
+        height: 45,
         borderRadius: 9,
         backgroundColor: colors.purpleSoft,
         alignItems: "center",
@@ -230,5 +268,28 @@ const styleComponent = StyleSheet.create({
         color: colors.error,
         paddingLeft: 6,
         paddingBlock: 2
+    }
+})
+
+
+const styleComponentGrade = StyleSheet.create({
+    containerGrade:{
+        justifyContent: "space-between",
+        flexDirection: "row",
+        backgroundColor: colors.surface,
+        paddingBlock: 3.5,
+        paddingInline: 3.5,
+        borderRadius: 11
+    },
+
+    containerComponente: {
+        paddingInline: '6.5%',
+        paddingBlock: 8,
+        borderRadius: 11,
+    },
+
+    textoComponente: {
+        fontFamily: fonts.displaySemiBold,
+        fontSize: 15
     }
 })

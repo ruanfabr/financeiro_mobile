@@ -125,8 +125,8 @@ const styleComponent = StyleSheet.create({
     },
 
     textLabel2: {
-        fontFamily: fonts.bodySemiBold,
-        fontSize: 13.7,
+        fontFamily: fonts.bodyBold,
+        fontSize: 16,
         fontWeight: "500",
 
         color: colors.textMuted,

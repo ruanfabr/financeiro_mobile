@@ -14,6 +14,7 @@ App mobile de organização financeira pessoal: registrar ganhos e gastos, acomp
 - [x] Acompanhar parcelas (barra de progresso e marcar parcela como paga)
 - [ ] Telas de "ver mais" para ganhos e gastos
 - [ ] Gerenciamento de categorias
+- [ ] Bancos de crédito (cadastro e lista em andamento)
 - [ ] Login
 
 ## Tecnologias

@@ -1,15 +1,48 @@
-import { useState } from "react";
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { colors } from "@/theme/colors";
+import { fonts } from "@/theme/typography";
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
     useSharedValue,
     withTiming
-} from 'react-native-reanimated'
-import { colors } from "@/theme/colors";
-import { fonts } from "@/theme/typography";
+} from 'react-native-reanimated';
 
+
+type rotaType = '/administrarMovimento' | '/categorias' | '/meusBancos'
+type mapRotaType = {
+    label: string;
+    rota: rotaType;
+    bgColor: string;
+    param?: string;
+}
+
+const mapRotas: mapRotaType[] = [
+    {
+        label: 'Gerar Ganho',
+        rota: "/administrarMovimento",
+        bgColor: colors.green,
+        param: 'Ganho'
+    },
+    {
+        label: 'Gerar Gasto',
+        rota: "/administrarMovimento",
+        bgColor: colors.red,
+        param: 'Gasto'
+    },
+    {
+        label: 'Categorias',
+        rota: '/categorias',
+        bgColor: colors.purple,
+    },
+    {
+        label: 'Bancos',
+        rota: '/meusBancos',
+        bgColor: colors.purple,
+    },
+]
 
 export function ActionMovimentacao(){
     const { width } = useWindowDimensions()
@@ -22,8 +55,8 @@ export function ActionMovimentacao(){
         setActionAberto(!actionAberto)
         progress.value = withTiming(!actionAberto ? 1 : 0, { duration: 200 });
     }
-    
-    const pushRota = (rota: '/administrarMovimento' | '/categorias', tipoMovimentacao: string | null = null ) => {
+
+    const pushRota = (rota: rotaType, tipoMovimentacao: string | null = null ) => {
         setActionAberto(false)
         progress.value = 0
         router.push({
@@ -38,7 +71,6 @@ export function ActionMovimentacao(){
             { translateY: (1 - progress.value) * 20 }, // sobe 20px ao abrir
         ],
     }))
-
     
     return(
         <>
@@ -47,26 +79,18 @@ export function ActionMovimentacao(){
         )}
         <View style={styleContainer.containerPrincipal}>
             <Animated.View style={[styleContainer.opcoes, estiloOpcoes]} pointerEvents={actionAberto ? "auto" : "none"}>
-                <Pressable
-                onPress={() => pushRota('/administrarMovimento', "Ganho")}
-                style={[styleContainer.opcaoBotao, {backgroundColor:colors.green}]}
-                >
-                    <Text style={[styleContainer.textOpcoes, {fontSize: width * 0.043}]}>Gerar Ganho</Text>
-                </Pressable>
-
-                <Pressable
-                onPress={() => {pushRota('/administrarMovimento', "Gasto")}}
-                style={[styleContainer.opcaoBotao, {backgroundColor:colors.red}]}
-                >
-                    <Text style={[styleContainer.textOpcoes, {fontSize: width * 0.043}]}>Gerar Gasto</Text>
-                </Pressable>
-
-                <Pressable
-                onPress={() => {pushRota('/categorias')}}
-                style={[styleContainer.opcaoBotao, {backgroundColor:'#5732be'}]}
-                >
-                    <Text style={[styleContainer.textOpcoes, {fontSize: width * 0.043}]}>Categorias</Text>
-                </Pressable>
+                {
+                    mapRotas.map((item) => (
+                        <Pressable
+                            key={item.label}
+                            onPress={() => pushRota(item.rota, item.param)}
+                            style={[styleContainer.opcaoBotao, {backgroundColor:item.bgColor}]}
+                            >
+                            <Text style={[styleContainer.textOpcoes, {fontSize: width * 0.043}]}>{item.label}</Text>
+                        </Pressable>
+                        )
+                    )
+                }
             </Animated.View>
 
             <Pressable style={styleContainer.imgCentral} onPress={abrindoAction}>
