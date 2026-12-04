@@ -107,7 +107,67 @@ export default function MainPage() {
           {/* <View style={styleContainer.containerPendencias}>
               <Text style={[styleContainer.containerTitle, {color: "#674600"}]}>Pendências</Text>
           </View> */}
-          
+
+            <View style={styleContainer.containerGanhos}>
+            <View style={styleContainer.containerTitle}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <FontAwesome6 name="arrow-right" size={20} color={colors.purple} />
+                <Text
+                  style={[
+                    styleContainer.textTitle,
+                    {
+                      paddingInline: 13
+                    },
+                  ]}
+                >
+                  Resultado Mês
+                </Text>
+              </View>
+
+              <View>
+                <Pressable onPress={() => console.log('teste')}>
+                    <View
+                      style={styleContainer.containerConteudoOut}
+                    >
+                      <View style={styleContainer.iconMovimentacaoGanho}>
+                        {/* <TrazerIcones
+                        grupo_icone={dado.grupo_icone}
+                        import_nome={dado.import_icone}
+                        cor={colors.green}
+                        tamanho={width * 0.041}
+                        /> */}
+                      </View>
+
+                      <View style={styleContainer.containerConteudoIn}>
+                        <Text
+                          style={styleContainer.textConteudoTitulo}
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                        >
+                          Ganho
+                        </Text>
+
+                        {/* {dado.data_emitida && (
+                          <Text style={styleContainer.textConteudoDesc}>
+                            {new Date(dado.data_emitida).toLocaleDateString('pt-BR')}
+                          </Text>
+                        )} */}
+                      </View>
+
+                      <Text style={styleContainer.textGanho}>
+                        R$ teste
+                      </Text>
+                    </View>
+                    </Pressable>
+              </View>
+            </View>
+          </View>
 
           <View style={styleContainer.containerGanhos}>
             <View style={styleContainer.containerTitle}>
