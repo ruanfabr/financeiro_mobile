@@ -1,4 +1,3 @@
-import { ButtonComponent } from "@/components/input/Button";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Link, useFocusEffect, useRouter } from "expo-router";
@@ -6,8 +5,6 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ActionMovimentacao } from "../../components/ActionMovimentacao";
-
-import * as SQLite from "expo-sqlite";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import { TrazerIcones } from "@/components/trazerIcones";
@@ -32,41 +29,14 @@ type Movimentacoes = {
   import_icone: string;
 };
 
-// type iconesType = {
-//   id: string;
-//   grupo_icone: string;
-//   import_name: string;
-//   nome_icone: string;
-// }
-
 export default function MainPage() {
   const { width } = useWindowDimensions()
   const router = useRouter()
   const db = useSQLiteContext();
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
-  // const [listaIcones, setListaIcones] = useState<iconesType[]>([])
-
-  /* FUNÇÃO PARA DESCARTAR DEPOIS */
-  async function resetarBanco() {
-    await db.closeAsync();
-    await SQLite.deleteDatabaseAsync("financeiro");
-  }
 
   useFocusEffect(
     useCallback(() => {
-      // async function listaIcones() {
-      //   const lista = await db.getAllAsync<iconesType>(`
-      //     SELECT
-      //       id INTEGER PRIMARY KEY
-      //       ,grupo_icone TEXT NOT NULL
-      //       ,import_name TEXT NOT NULL
-      //       ,nome_icone TEXT NOT NULL
-      //     FROM icones
-      //     `)
-      //     setListaIcones(lista)
-      // }
-      // listaIcones()
-
       async function listaMovimentacoes() {
         const movimentacoes = await db.getAllAsync<Movimentacoes>(`
                       SELECT
@@ -96,6 +66,8 @@ export default function MainPage() {
     }, [])
   );
 
+  const valorTotalGanho = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
+  const valorTotalGasto = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 2).reduce((a, item) => a + item.valor, 0)
   return (
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
@@ -104,11 +76,7 @@ export default function MainPage() {
         </View>
 
         <View style={styleContainer.containerGeral}>
-          {/* <View style={styleContainer.containerPendencias}>
-              <Text style={[styleContainer.containerTitle, {color: "#674600"}]}>Pendências</Text>
-          </View> */}
-
-            <View style={styleContainer.containerGanhos}>
+          <View style={styleContainer.containerGanhos}>
             <View style={styleContainer.containerTitle}>
               <View
                 style={{
@@ -130,45 +98,89 @@ export default function MainPage() {
                 </Text>
               </View>
 
-              <View>
-                <Pressable onPress={() => console.log('teste')}>
-                    <View
-                      style={styleContainer.containerConteudoOut}
-                    >
-                      <View style={styleContainer.iconMovimentacaoGanho}>
-                        {/* <TrazerIcones
-                        grupo_icone={dado.grupo_icone}
-                        import_nome={dado.import_icone}
-                        cor={colors.green}
-                        tamanho={width * 0.041}
-                        /> */}
-                      </View>
+              {dadosMovimentacoes && (
+                <Text
+                  style={[
+                    styleContainer.textTitle,
+                    { color: colors.green },
+                    { fontSize: 17 },
+                  ]}
+                >
+                  R${" "}
+                  {
+                  (valorTotalGanho - valorTotalGasto).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                  }
+                </Text>
+              )}
+            </View>
 
-                      <View style={styleContainer.containerConteudoIn}>
-                        <Text
-                          style={styleContainer.textConteudoTitulo}
-                          numberOfLines={1}
-                          ellipsizeMode="tail"
-                        >
-                          Ganho
-                        </Text>
+            <View style={{ gap: 17, paddingBottom: 6 }}>
+              <View
+                style={styleContainer.containerConteudoOut}
+              >
+                <View style={styleContainer.iconMovimentacaoGanho}>
+                  <TrazerIcones
+                  grupo_icone={'FontAwesome6'}
+                  import_nome={'arrow-up'}
+                  cor={colors.green}
+                  tamanho={width * 0.041}
+                  />
+                </View>
 
-                        {/* {dado.data_emitida && (
-                          <Text style={styleContainer.textConteudoDesc}>
-                            {new Date(dado.data_emitida).toLocaleDateString('pt-BR')}
-                          </Text>
-                        )} */}
-                      </View>
+                <View style={styleContainer.containerConteudoIn}>
+                  <Text
+                    style={styleContainer.textConteudoTitulo}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    <Text>
+                      eae
+                    </Text>
+                  </Text>
+                </View>
 
-                      <Text style={styleContainer.textGanho}>
-                        R$ teste
-                      </Text>
-                    </View>
-                    </Pressable>
+                <Text style={styleContainer.textGanho}>
+                  R${" "}
+                  {valorTotalGanho}
+                </Text>
               </View>
+
+              <View
+                style={styleContainer.containerConteudoOut}
+              >
+                <View style={styleContainer.iconMovimentacaoGasto}>
+                  <TrazerIcones
+                  grupo_icone={'FontAwesome6'}
+                  import_nome={'arrow-down'}
+                  cor={colors.red}
+                  tamanho={width * 0.041}
+                  />
+                </View>
+
+                <View style={styleContainer.containerConteudoIn}>
+                  <Text
+                    style={styleContainer.textConteudoTitulo}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    <Text>
+                      eae
+                    </Text>
+                  </Text>
+                </View>
+
+                <Text style={styleContainer.textGasto}>
+                  R${" "}
+                  {dadosMovimentacoes
+                    .filter((item) => item.tipo_movimentacao === 2)
+                    .reduce((a, item) => a + item.valor, 0)?.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    }
+                </Text>
+              </View>
+  
             </View>
           </View>
-
+{/*  */}
           <View style={styleContainer.containerGanhos}>
             <View style={styleContainer.containerTitle}>
               <View
@@ -201,10 +213,7 @@ export default function MainPage() {
                   ]}
                 >
                   R${" "}
-                  {dadosMovimentacoes
-                    .filter((item) => item.tipo_movimentacao === 1)
-                    .reduce((a, item) => a + item.valor, 0)?.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                    }
+                  {valorTotalGasto}
                 </Text>
               )}
             </View>

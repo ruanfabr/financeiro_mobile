@@ -2,14 +2,13 @@ import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
-import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
-import Feather from '@expo/vector-icons/Feather';
 import { BottomSheetBackdrop, BottomSheetBackdropProps, BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ButtonComponent } from "@/components/input/Button";
+import { TrazerIcones } from "@/components/trazerIcones";
 
 
 type Movimentacoes = {
@@ -24,7 +23,10 @@ type Movimentacoes = {
     parcelas_restantes: number;
     status_movimentacao: string;
     tipo_movimentacao: number;
-    icone: string | null;
+    nome_categoria: string | null ;
+    icone: string | null ;
+    grupo_icone: string;
+    import_icone: string;
 }
 
 type parcelaMovimentacao = {
@@ -66,20 +68,26 @@ export default function VerMovimentoDetalhado() {
             async function verMovimento() {
                 const movimento = await db.getFirstAsync<Movimentacoes>(`
                     SELECT
-                        m.id,
-                        m.titulo,
-                        m.valor,
-                        m.descricao,
-                        m.data_emitida,
-                        m.categoria,
-                        m.recorrente,
-                        mp.parcelas_pagas,
-                        mp.parcelas_restantes,
-                        m.status_movimentacao,
-                        m.tipo_movimentacao,
-                        m.icone
+                        m.id
+                        ,m.titulo
+                        ,m.valor
+                        ,m.descricao
+                        ,m.data_emitida
+                        ,m.categoria
+                        ,m.recorrente
+                        ,mp.parcelas_pagas
+                        ,mp.parcelas_restantes
+                        ,m.status_movimentacao
+                        ,m.tipo_movimentacao
+                        ,m.icone
+                        ,c.nome_categoria
+                        ,c.icone
+                        ,i.grupo_icone
+                        ,i.import_name as import_icone
                     FROM movimentacoes m
                     LEFT JOIN movimentoParcelado mp on m.id = mp.id_movimentacao
+                    JOIN categorias c on m.categoria = c.id
+                    JOIN icones i on c.icone = i.id
                     WHERE m.id = ?
                     `, [id]);
                 setDadosMovimento(movimento);
@@ -141,10 +149,16 @@ export default function VerMovimentoDetalhado() {
 
             <View style={styleContainer.headerMovimentacao}>
                 <View style={[styleContainer.iconMovimento, {backgroundColor: dadosMovimento.tipo_movimentacao == 1? colors.greenSoft : colors.redSoft}]}>
-                    <FontAwesome6
+                    {/* <FontAwesome6
                     name={dadosMovimento.icone || "dollar-sign"}
                     size={width * 0.1}
                     color={dadosMovimento.tipo_movimentacao == 1? colors.green : colors.red}
+                    /> */}
+                    <TrazerIcones
+                    grupo_icone={dadosMovimento.grupo_icone}
+                    import_nome={dadosMovimento.import_icone}
+                    tamanho={width * 0.072}
+                    cor={dadosMovimento.tipo_movimentacao == 1? colors.green : colors.red}
                     />
                 </View>
                 <Text style={styleContainer.headerTitulo}>
@@ -161,10 +175,11 @@ export default function VerMovimentoDetalhado() {
             <View style={styleContainer.bodyBlocos}>
 
             <View style={styleContainer.innerContainerBloco}>
-                <FontAwesome6
-                name={'clock'}
-                size={width * 0.05}
-                color={colors.purple}
+                <TrazerIcones
+                grupo_icone={'FontAwesome6'}
+                import_nome={'clock'}
+                tamanho={width * 0.05}
+                cor={colors.purple}
                 />
                 <Text style={styleContainer.descCard}>
                     Data
@@ -175,10 +190,11 @@ export default function VerMovimentoDetalhado() {
             </View>
 
             <View style={styleContainer.innerContainerBloco}>
-                <FontAwesome6
-                name={'repeat'}
-                size={width * 0.05}
-                color={colors.purple}
+                <TrazerIcones
+                grupo_icone={'FontAwesome6'}
+                import_nome={'repeat'}
+                tamanho={width * 0.05}
+                cor={colors.purple}
                 />
                 <Text style={styleContainer.descCard}>
                     Recorrência
@@ -295,7 +311,12 @@ export default function VerMovimentoDetalhado() {
                         sheetRef.current?.dismiss()
                         }}>
                         <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.purpleSoft}]}>
-                            <FontAwesome6 name="pencil" size={width * 0.05} color={colors.purple} />
+                            <TrazerIcones
+                            grupo_icone="FontAwesome6"
+                            import_nome="pencil"
+                            tamanho={width * 0.05}
+                            cor={colors.purple}
+                            />
                         </View>
 
                         <Text style={[styleContainer.textoOpcoes, {color: colors.text}]}>
@@ -305,7 +326,12 @@ export default function VerMovimentoDetalhado() {
 
                     <Pressable style={styleContainer.btOpcoes} onPress={() => excluirMovimento(dadosMovimento.id)}>
                         <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.redSoft}]}>
-                            <FontAwesome6 name="trash" size={width * 0.05} color={colors.red} />
+                            <TrazerIcones
+                            grupo_icone="FontAwesome6"
+                            import_nome="trash"
+                            tamanho={width * 0.05}
+                            cor={colors.red}
+                            />
                         </View>
                         <Text style={[styleContainer.textoOpcoes, {color: colors.red}]}>
                             Excluir movimentação
@@ -332,9 +358,10 @@ const styleContainer = StyleSheet.create({
         paddingInline: 20,
         borderRadius: 100,
         aspectRatio: 1,
-        width: 65,
+        width: 75,
         alignSelf: "center",
-        justifyContent: "center"
+        justifyContent: "center",
+        alignItems: 'center'
     },
     headerTitulo: {
         color: colors.text,
