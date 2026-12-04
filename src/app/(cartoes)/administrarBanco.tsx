@@ -1,6 +1,5 @@
 import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { ButtonComponent } from "@/components/input/Button";
-import { InputSelect } from "@/components/input/InputSelect";
 import { InputText } from "@/components/input/InputText";
 import { ModalUp } from "@/components/modalUp";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
@@ -41,7 +40,7 @@ type infoCartaoType = {
     dt_vencimentoFatura: string;
 }
 
-export default function AdministrarCartao(){
+export default function administrarbanco(){
 
     const router = useRouter();
     const db = useSQLiteContext();
@@ -77,7 +76,7 @@ export default function AdministrarCartao(){
                         nome_cartao as nomeCartao
                         ,dt_fechamentoFatura
                         ,dt_vencimentoFatura
-                    FROM cartoes
+                    FROM bancos
                     WHERE id = ?
                     `,
                     idCartao
@@ -95,7 +94,7 @@ export default function AdministrarCartao(){
 
     async function criarCartao(data: cartaoSchemaType){
         await db.runAsync(`
-            INSERT INTO cartoes
+            INSERT INTO bancos
             (
             nome_cartao,
             dt_fechamentoFatura,
@@ -116,7 +115,7 @@ export default function AdministrarCartao(){
 
     async function editarCartao(data: cartaoSchemaType){
         await db.runAsync(`
-            UPDATE cartoes
+            UPDATE bancos
             set nome_cartao = ?, dt_fechamentoFatura = ?, dt_vencimentoFatura = ?
             WHERE id = ?
             `,
@@ -129,7 +128,7 @@ export default function AdministrarCartao(){
 
     async function exCluirCartao(){
         await db.runAsync(`
-            DELETE FROM cartoes
+            DELETE FROM bancos
             where id = ?
             `,
             idCartao

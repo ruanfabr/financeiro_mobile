@@ -1,5 +1,4 @@
 import { HeaderVoltar } from "@/components/HeaderVoltar";
-import { ButtonComponent } from "@/components/input/Button";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
@@ -12,7 +11,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 
 
 
-type resumoCartoesTP = {
+type resumoBancosTP = {
     id: number;
     nomeCartao: string;
     dt_fechamentoFatura: string;
@@ -22,8 +21,8 @@ type resumoCartoesTP = {
     dataFatura: string;
 }
 
-export default function MeusCartoes(){
-    const [resumoCartoes, setResumoCartoes] = useState<resumoCartoesTP[]>([])
+export default function MeusBancos(){
+    const [resumoBancos, setResumoBancos] = useState<resumoBancosTP[]>([])
 
     const router = useRouter();
     const db = useSQLiteContext();
@@ -43,8 +42,8 @@ export default function MeusCartoes(){
     
     useFocusEffect(
         useCallback(() => {
-            async function verMeusCartoes() {
-                const resumoCartoesDB = await db.getAllAsync<resumoCartoesTP>(
+            async function verMeusBancos() {
+                const resumoBancosDB = await db.getAllAsync<resumoBancosTP>(
                     `
                     SELECT
                         c.id
@@ -53,29 +52,29 @@ export default function MeusCartoes(){
                         ,c.dt_vencimentoFatura
                         ,m.valor
                         ,m.tipo_movimentacao
-                    FROM cartoes c
-                    left join movimentacoes m on c.id = m.id_cartaoMovimentado
+                    FROM bancos c
+                    left join movimentacoes m on c.id = m.id_bancoMovimentado
                     `
                 )
-                setResumoCartoes(resumoCartoesDB)
+                setResumoBancos(resumoBancosDB)
             }
-            verMeusCartoes()
+            verMeusBancos()
         }, [])
     )
 
     return(
         <ScreenWrapper>
             <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15}}>
-                <HeaderVoltar titulo="Meus Cartões" pressOpcoes={() => sheetRef.current?.present()}/>
+                <HeaderVoltar titulo="Meus Bancos" pressOpcoes={() => sheetRef.current?.present()}/>
 
                 <View>
                     {
-                        resumoCartoes.map((item) => (
+                        resumoBancos.map((item) => (
                             <Pressable
                             key={item.id}
                             onPress={() => {
                                 router.push({
-                                    pathname: '/administrarCartao',
+                                    pathname: '/administrarBanco',
                                     params: {idCartao: item.id}
                                 })
                             }}
@@ -124,7 +123,7 @@ export default function MeusCartoes(){
                     <Pressable style={styleContainer.btOpcoes} onPress={() => {
                         sheetRef.current?.dismiss()
                         router.push({
-                            pathname: '/administrarCartao'
+                            pathname: '/administrarBanco'
                         })
                     }}>
                         <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.purpleSoft}]}>

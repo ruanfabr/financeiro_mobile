@@ -10,6 +10,7 @@ import { ActionMovimentacao } from "../../components/ActionMovimentacao";
 import * as SQLite from "expo-sqlite";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
+import { TrazerIcones } from "@/components/trazerIcones";
 
 type Movimentacoes = {
   id: number;
@@ -22,19 +23,28 @@ type Movimentacoes = {
   qtd_parcelas: number;
   status_movimentacao: string;
   tipo_movimentacao: number;
-  icone: string | null;
   valor_parcela: number | null;
   parcelas_pagas: number | null;
   parcelas_restantes: number | null;
+  nome_categoria: string | null ;
+  icone: string | null ;
+  grupo_icone: string;
+  import_icone: string;
 };
+
+// type iconesType = {
+//   id: string;
+//   grupo_icone: string;
+//   import_name: string;
+//   nome_icone: string;
+// }
 
 export default function MainPage() {
   const { width } = useWindowDimensions()
   const router = useRouter()
   const db = useSQLiteContext();
-  const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>(
-    [],
-  );
+  const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
+  // const [listaIcones, setListaIcones] = useState<iconesType[]>([])
 
   /* FUNÇÃO PARA DESCARTAR DEPOIS */
   async function resetarBanco() {
@@ -44,6 +54,19 @@ export default function MainPage() {
 
   useFocusEffect(
     useCallback(() => {
+      // async function listaIcones() {
+      //   const lista = await db.getAllAsync<iconesType>(`
+      //     SELECT
+      //       id INTEGER PRIMARY KEY
+      //       ,grupo_icone TEXT NOT NULL
+      //       ,import_name TEXT NOT NULL
+      //       ,nome_icone TEXT NOT NULL
+      //     FROM icones
+      //     `)
+      //     setListaIcones(lista)
+      // }
+      // listaIcones()
+
       async function listaMovimentacoes() {
         const movimentacoes = await db.getAllAsync<Movimentacoes>(`
                       SELECT
@@ -52,17 +75,21 @@ export default function MainPage() {
                         ,m.valor 
                         ,m.descricao 
                         ,m.data_emitida
-                        ,m.categoria 
                         ,m.recorrente
                         ,m.status_movimentacao
                         ,m.tipo_movimentacao
                         ,mp.valor_parcela
                         ,mp.parcelas_pagas
                         ,mp.parcelas_restantes
+                        ,c.nome_categoria
+                        ,c.icone
+                        ,i.grupo_icone
+                        ,i.import_name as import_icone
                       FROM movimentacoes m
                       LEFT JOIN movimentoParcelado mp on m.id = mp.id_movimentacao
+                      JOIN categorias c on m.categoria = c.id
+                      JOIN icones i on c.icone = i.id
                   `);
-  
         setDadosMovimentacoes(movimentacoes);
       }
       listaMovimentacoes();
@@ -78,8 +105,9 @@ export default function MainPage() {
 
         <View style={styleContainer.containerGeral}>
           {/* <View style={styleContainer.containerPendencias}>
-                    <Text style={[styleContainer.containerTitle, {color: "#674600"}]}>Pendências</Text>
-                </View> */}
+              <Text style={[styleContainer.containerTitle, {color: "#674600"}]}>Pendências</Text>
+          </View> */}
+          
 
           <View style={styleContainer.containerGanhos}>
             <View style={styleContainer.containerTitle}>
@@ -136,10 +164,11 @@ export default function MainPage() {
                       style={styleContainer.containerConteudoOut}
                     >
                       <View style={styleContainer.iconMovimentacaoGanho}>
-                        <FontAwesome6
-                          name={dado.icone ? dado.icone : "dollar-sign"}
-                          size={width * 0.065}
-                          color={colors.green}
+                        <TrazerIcones
+                        grupo_icone={dado.grupo_icone}
+                        import_nome={dado.import_icone}
+                        cor={colors.green}
+                        tamanho={width * 0.041}
                         />
                       </View>
 
@@ -223,10 +252,11 @@ export default function MainPage() {
                       style={styleContainer.containerConteudoOut}
                     >
                       <View style={styleContainer.iconMovimentacaoGasto}>
-                        <FontAwesome6
-                          name={dado.icone ? dado.icone : "dollar-sign"}
-                          size={width * 0.065}
-                          color={colors.red}
+                        <TrazerIcones
+                        grupo_icone={dado.grupo_icone}
+                        import_nome={dado.import_icone}
+                        cor={colors.red}
+                        tamanho={width * 0.041}
                         />
                       </View>
 

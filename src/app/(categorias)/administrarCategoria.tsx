@@ -163,10 +163,12 @@ export default function CriarCategoria() {
         `
         UPDATE categorias
         set nome_categoria = ?, tipo_movimentacao = ?, icone = ?
+        WHERE id = ?
         `,
         data.nomeCategoria,
         data.tipoMovimentacao,
-        iconeSelecionado?.id?? null
+        iconeSelecionado?.id?? null,
+        idCategoria
     )
     .then(async (res) => {
         router.back();

@@ -2,10 +2,10 @@ import { SQLiteDatabase } from "expo-sqlite";
 
 
 
-export async function cartoes(db: SQLiteDatabase) {
+export async function bancos(db: SQLiteDatabase) {
 
     await db.execAsync(`
-        CREATE TABLE IF NOT EXISTS cartoes (
+        CREATE TABLE IF NOT EXISTS bancos (
         id INTEGER PRIMARY KEY
         ,nome_cartao TEXT NOT NULL
         ,dt_fechamentoFatura DATETIME

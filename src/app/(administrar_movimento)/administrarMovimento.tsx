@@ -168,7 +168,7 @@ export default function GerandoGasto() {
             ,i.import_name
           FROM categorias c
           JOIN icones i on c.icone = i.id
-          WHERE c.tipo_movimentacao = ? and c.tipo_movimentacao = 3
+          WHERE c.tipo_movimentacao = ? or c.tipo_movimentacao = 3
           `,
           tipoMovimentacaoURL == 'Ganho' ? '1':'2'
         )
@@ -178,7 +178,7 @@ export default function GerandoGasto() {
             SELECT
               id
               ,nome_cartao as nomeCartao
-            FROM cartoes
+            FROM bancos
             `
           )
         setBancosLista(bancosCadastrados)
@@ -188,7 +188,6 @@ export default function GerandoGasto() {
   )
 
   async function salvarMovimentacao(data: movimentoGastoFormData) {
-    console.log('salva')
     await db.runAsync(
       `
             INSERT INTO movimentacoes (
@@ -199,7 +198,7 @@ export default function GerandoGasto() {
             tipo_movimentacao,
             recorrente,
             categoria,
-            id_bancoMovimentado,
+            id_bancoMovimentado
             )
             values
             (
@@ -217,7 +216,7 @@ export default function GerandoGasto() {
     )
     .then(async (res) => {
       console.log(data.parcela)
-
+      console.log('salva')
       if (data.parcela == 1 && data.parcelas_restantes && data.parcelas_restantes > 0){
         await db.runAsync(
           `

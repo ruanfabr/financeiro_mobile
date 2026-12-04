@@ -1,17 +1,17 @@
-import { useState } from "react";
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { colors } from "@/theme/colors";
+import { fonts } from "@/theme/typography";
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
     useSharedValue,
     withTiming
-} from 'react-native-reanimated'
-import { colors } from "@/theme/colors";
-import { fonts } from "@/theme/typography";
+} from 'react-native-reanimated';
 
 
-type rotaType = '/administrarMovimento' | '/categorias' | '/meusCartoes'
+type rotaType = '/administrarMovimento' | '/categorias' | '/meusBancos'
 type mapRotaType = {
     label: string;
     rota: rotaType;
@@ -38,8 +38,8 @@ const mapRotas: mapRotaType[] = [
         bgColor: colors.purple,
     },
     {
-        label: 'Cartões',
-        rota: '/meusCartoes',
+        label: 'Bancos',
+        rota: '/meusBancos',
         bgColor: colors.purple,
     },
 ]
