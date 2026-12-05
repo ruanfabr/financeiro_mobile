@@ -76,7 +76,7 @@ export default function MainPage() {
         </View>
 
         <View style={styleContainer.containerGeral}>
-          <View style={styleContainer.containerGanhos}>
+          <View style={[styleContainer.containerGanhos, {paddingBottom: 25}]}>
             <View style={styleContainer.containerTitle}>
               <View
                 style={{
@@ -85,7 +85,7 @@ export default function MainPage() {
                   justifyContent: "center",
                 }}
               >
-                <FontAwesome6 name="arrow-right" size={20} color={colors.purple} />
+                {/* <FontAwesome6 name="arrow-right" size={20} color={colors.purple} /> */}
                 <Text
                   style={[
                     styleContainer.textTitle,
@@ -97,89 +97,59 @@ export default function MainPage() {
                   Resultado Mês
                 </Text>
               </View>
-
-              {dadosMovimentacoes && (
-                <Text
-                  style={[
-                    styleContainer.textTitle,
-                    { color: colors.green },
-                    { fontSize: 17 },
-                  ]}
-                >
-                  R${" "}
-                  {
-                  (valorTotalGanho - valorTotalGasto).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                  }
-                </Text>
-              )}
             </View>
 
-            <View style={{ gap: 17, paddingBottom: 6 }}>
-              <View
-                style={styleContainer.containerConteudoOut}
-              >
-                <View style={styleContainer.iconMovimentacaoGanho}>
-                  <TrazerIcones
-                  grupo_icone={'FontAwesome6'}
-                  import_nome={'arrow-up'}
-                  cor={colors.green}
-                  tamanho={width * 0.041}
-                  />
-                </View>
-
-                <View style={styleContainer.containerConteudoIn}>
-                  <Text
-                    style={styleContainer.textConteudoTitulo}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                  >
-                    <Text>
-                      eae
-                    </Text>
+            <View style={{gap: 28}}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <View style={{flex: 1}}>
+                  <Text>
+                    Gráfico
                   </Text>
                 </View>
 
-                <Text style={styleContainer.textGanho}>
-                  R${" "}
-                  {valorTotalGanho}
-                </Text>
-              </View>
+                <View style={styleContainer.containerDescResultado}>
+                  <View>
+                    <View style={styleContainer.containerDescricaoResultado}>
+                      <View style={[styleContainer.pontoResultadoMes, {backgroundColor: colors.green}]}/>
+                      <Text style={styleContainer.textoDescResultadoMes}>Ganhos</Text>
+                    </View>
 
-              <View
-                style={styleContainer.containerConteudoOut}
-              >
-                <View style={styleContainer.iconMovimentacaoGasto}>
-                  <TrazerIcones
-                  grupo_icone={'FontAwesome6'}
-                  import_nome={'arrow-down'}
-                  cor={colors.red}
-                  tamanho={width * 0.041}
-                  />
-                </View>
-
-                <View style={styleContainer.containerConteudoIn}>
-                  <Text
-                    style={styleContainer.textConteudoTitulo}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                  >
-                    <Text>
-                      eae
+                    <Text style={[styleContainer.textGanho, {alignSelf: 'flex-start'}]}>
+                      R${" "}
+                      {valorTotalGanho}
                     </Text>
-                  </Text>
-                </View>
+                  </View>
 
-                <Text style={styleContainer.textGasto}>
-                  R${" "}
-                  {dadosMovimentacoes
-                    .filter((item) => item.tipo_movimentacao === 2)
-                    .reduce((a, item) => a + item.valor, 0)?.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                    }
+                  <View>
+                    <View style={styleContainer.containerDescricaoResultado}>
+                      <View style={[styleContainer.pontoResultadoMes, {backgroundColor: colors.red}]}/>
+                      <Text style={styleContainer.textoDescResultadoMes}>Gasto</Text>
+                    </View>
+
+                    <Text style={[styleContainer.textGasto, {alignSelf: 'flex-start'}]}>
+                      R${" "}
+                      {valorTotalGasto}
+                    </Text>
+                  </View>
+
+                </View>
+              </View>
+
+              <View style={[styleContainer.containerResultadoValor, {backgroundColor: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.greenSoft:colors.redSoft}]}>
+                <Text style={{color: colors.text, fontFamily: fonts.bodyBold}}>
+                  Sobrou
+                </Text>
+
+                <Text style={{
+                  fontFamily: fonts.displayBold,
+                  fontSize: 22,
+                  color: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.green:colors.red
+                  }}>
+                  Dinheiro
                 </Text>
               </View>
-  
             </View>
-          </View>
+            </View>
 {/*  */}
           <View style={styleContainer.containerGanhos}>
             <View style={styleContainer.containerTitle}>
@@ -367,7 +337,7 @@ export default function MainPage() {
                   );
               })}
             </View>
-                        {dadosMovimentacoes &&
+            {dadosMovimentacoes &&
             dadosMovimentacoes.find(
               (elemento) => elemento.tipo_movimentacao === 2,
             ) ? (
@@ -385,6 +355,35 @@ export default function MainPage() {
 }
 
 const styleContainer = StyleSheet.create({
+  containerDescResultado: {
+    alignContent: 'flex-start',
+    flex: 1,
+    gap: 20
+  },
+  containerDescricaoResultado: {
+    flexDirection:'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  pontoResultadoMes: {
+    width: '4.5%',
+    aspectRatio: 1,
+    borderRadius: 100
+  },
+  textoDescResultadoMes: {
+    color: colors.textMuted,
+    fontFamily: fonts.bodySemiBold
+  },
+
+  containerResultadoValor: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingInline: 15,
+    paddingBlock: 10,
+    borderRadius: 13,
+    alignItems: 'center'
+  },
+  /////////
   containerGeral: {
     paddingBlock: 20,
     gap: 24,
@@ -428,7 +427,8 @@ const styleContainer = StyleSheet.create({
     backgroundColor: colors.surface,
     width: "100%",
     borderRadius: 18,
-    padding: 16,
+    paddingInline: 17.5,
+    paddingBlock: 18,
     rowGap: 16,
   },
   containerGastos: {
@@ -482,7 +482,7 @@ const styleContainer = StyleSheet.create({
   textGanho: {
     fontFamily: fonts.bodyBold,
     color: colors.green,
-    fontSize: 16,
+    fontSize: 15.5,
     textAlign: "right",
     alignSelf: "center",
     flexShrink: 0,
