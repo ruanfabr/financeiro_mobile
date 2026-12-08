@@ -71,8 +71,26 @@ export default function MainPage() {
   return (
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
-        <View>
-          <Text style={styleContainer.dataResumo}>{new Date().toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
+        <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingInline:12, paddingBlock: 5, alignItems:'center'}}>
+          <View style={styleContainer.setasMes}>
+            <TrazerIcones
+            grupo_icone="FontAwesome6"
+            import_nome="arrow-left"
+            cor={colors.white}
+            tamanho={width * 0.06}
+            />
+          </View>
+          <View>
+            <Text style={styleContainer.dataResumo}>{new Date().toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
+          </View>
+          <View style={styleContainer.setasMes}>
+            <TrazerIcones
+            grupo_icone="FontAwesome6"
+            import_nome="arrow-right"
+            cor={colors.white}
+            tamanho={width * 0.06}
+            />
+          </View>
         </View>
 
         <View style={styleContainer.containerGeral}>
@@ -355,6 +373,11 @@ export default function MainPage() {
 }
 
 const styleContainer = StyleSheet.create({
+  setasMes: {
+    padding: 10,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: 12
+  },
   containerDescResultado: {
     alignContent: 'flex-start',
     flex: 1,
