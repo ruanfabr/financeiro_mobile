@@ -1,4 +1,3 @@
-import { ButtonComponent } from "@/components/input/Button";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Link, useFocusEffect, useRouter } from "expo-router";
@@ -6,8 +5,6 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ActionMovimentacao } from "../../components/ActionMovimentacao";
-
-import * as SQLite from "expo-sqlite";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import { TrazerIcones } from "@/components/trazerIcones";
@@ -32,41 +29,14 @@ type Movimentacoes = {
   import_icone: string;
 };
 
-// type iconesType = {
-//   id: string;
-//   grupo_icone: string;
-//   import_name: string;
-//   nome_icone: string;
-// }
-
 export default function MainPage() {
   const { width } = useWindowDimensions()
   const router = useRouter()
   const db = useSQLiteContext();
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
-  // const [listaIcones, setListaIcones] = useState<iconesType[]>([])
-
-  /* FUNÇÃO PARA DESCARTAR DEPOIS */
-  async function resetarBanco() {
-    await db.closeAsync();
-    await SQLite.deleteDatabaseAsync("financeiro");
-  }
 
   useFocusEffect(
     useCallback(() => {
-      // async function listaIcones() {
-      //   const lista = await db.getAllAsync<iconesType>(`
-      //     SELECT
-      //       id INTEGER PRIMARY KEY
-      //       ,grupo_icone TEXT NOT NULL
-      //       ,import_name TEXT NOT NULL
-      //       ,nome_icone TEXT NOT NULL
-      //     FROM icones
-      //     `)
-      //     setListaIcones(lista)
-      // }
-      // listaIcones()
-
       async function listaMovimentacoes() {
         const movimentacoes = await db.getAllAsync<Movimentacoes>(`
                       SELECT
@@ -96,6 +66,8 @@ export default function MainPage() {
     }, [])
   );
 
+  const valorTotalGanho = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
+  const valorTotalGasto = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 2).reduce((a, item) => a + item.valor, 0)
   return (
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
@@ -104,11 +76,81 @@ export default function MainPage() {
         </View>
 
         <View style={styleContainer.containerGeral}>
-          {/* <View style={styleContainer.containerPendencias}>
-              <Text style={[styleContainer.containerTitle, {color: "#674600"}]}>Pendências</Text>
-          </View> */}
-          
+          <View style={[styleContainer.containerGanhos, {paddingBottom: 25}]}>
+            <View style={styleContainer.containerTitle}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {/* <FontAwesome6 name="arrow-right" size={20} color={colors.purple} /> */}
+                <Text
+                  style={[
+                    styleContainer.textTitle,
+                    {
+                      paddingInline: 13
+                    },
+                  ]}
+                >
+                  Resultado Mês
+                </Text>
+              </View>
+            </View>
 
+            <View style={{gap: 28}}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <View style={{flex: 1}}>
+                  <Text>
+                    Gráfico
+                  </Text>
+                </View>
+
+                <View style={styleContainer.containerDescResultado}>
+                  <View>
+                    <View style={styleContainer.containerDescricaoResultado}>
+                      <View style={[styleContainer.pontoResultadoMes, {backgroundColor: colors.green}]}/>
+                      <Text style={styleContainer.textoDescResultadoMes}>Ganhos</Text>
+                    </View>
+
+                    <Text style={[styleContainer.textGanho, {alignSelf: 'flex-start'}]}>
+                      R${" "}
+                      {valorTotalGanho}
+                    </Text>
+                  </View>
+
+                  <View>
+                    <View style={styleContainer.containerDescricaoResultado}>
+                      <View style={[styleContainer.pontoResultadoMes, {backgroundColor: colors.red}]}/>
+                      <Text style={styleContainer.textoDescResultadoMes}>Gasto</Text>
+                    </View>
+
+                    <Text style={[styleContainer.textGasto, {alignSelf: 'flex-start'}]}>
+                      R${" "}
+                      {valorTotalGasto}
+                    </Text>
+                  </View>
+
+                </View>
+              </View>
+
+              <View style={[styleContainer.containerResultadoValor, {backgroundColor: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.greenSoft:colors.redSoft}]}>
+                <Text style={{color: colors.text, fontFamily: fonts.bodyBold}}>
+                  Sobrou
+                </Text>
+
+                <Text style={{
+                  fontFamily: fonts.displayBold,
+                  fontSize: 22,
+                  color: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.green:colors.red
+                  }}>
+                  Dinheiro
+                </Text>
+              </View>
+            </View>
+            </View>
+{/*  */}
           <View style={styleContainer.containerGanhos}>
             <View style={styleContainer.containerTitle}>
               <View
@@ -141,10 +183,7 @@ export default function MainPage() {
                   ]}
                 >
                   R${" "}
-                  {dadosMovimentacoes
-                    .filter((item) => item.tipo_movimentacao === 1)
-                    .reduce((a, item) => a + item.valor, 0)?.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                    }
+                  {valorTotalGasto}
                 </Text>
               )}
             </View>
@@ -298,7 +337,7 @@ export default function MainPage() {
                   );
               })}
             </View>
-                        {dadosMovimentacoes &&
+            {dadosMovimentacoes &&
             dadosMovimentacoes.find(
               (elemento) => elemento.tipo_movimentacao === 2,
             ) ? (
@@ -316,6 +355,35 @@ export default function MainPage() {
 }
 
 const styleContainer = StyleSheet.create({
+  containerDescResultado: {
+    alignContent: 'flex-start',
+    flex: 1,
+    gap: 20
+  },
+  containerDescricaoResultado: {
+    flexDirection:'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  pontoResultadoMes: {
+    width: '4.5%',
+    aspectRatio: 1,
+    borderRadius: 100
+  },
+  textoDescResultadoMes: {
+    color: colors.textMuted,
+    fontFamily: fonts.bodySemiBold
+  },
+
+  containerResultadoValor: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingInline: 15,
+    paddingBlock: 10,
+    borderRadius: 13,
+    alignItems: 'center'
+  },
+  /////////
   containerGeral: {
     paddingBlock: 20,
     gap: 24,
@@ -359,7 +427,8 @@ const styleContainer = StyleSheet.create({
     backgroundColor: colors.surface,
     width: "100%",
     borderRadius: 18,
-    padding: 16,
+    paddingInline: 17.5,
+    paddingBlock: 18,
     rowGap: 16,
   },
   containerGastos: {
@@ -413,7 +482,7 @@ const styleContainer = StyleSheet.create({
   textGanho: {
     fontFamily: fonts.bodyBold,
     color: colors.green,
-    fontSize: 16,
+    fontSize: 15.5,
     textAlign: "right",
     alignSelf: "center",
     flexShrink: 0,
