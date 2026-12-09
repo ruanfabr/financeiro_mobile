@@ -34,6 +34,11 @@ export default function MainPage() {
   const router = useRouter()
   const db = useSQLiteContext();
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
+  const [dataAtual, setDataAtual] = useState<Date>(new Date())
+
+  // useCallback(() => {
+
+  // }, [dataAtual])
 
   useFocusEffect(
     useCallback(() => {
@@ -59,6 +64,7 @@ export default function MainPage() {
                       LEFT JOIN movimentoParcelado mp on m.id = mp.id_movimentacao
                       JOIN categorias c on m.categoria = c.id
                       JOIN icones i on c.icone = i.id
+                      WHERE
                   `);
         setDadosMovimentacoes(movimentacoes);
       }
@@ -72,25 +78,35 @@ export default function MainPage() {
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
         <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingInline:12, paddingBlock: 5, alignItems:'center'}}>
-          <View style={styleContainer.setasMes}>
+          <Pressable style={styleContainer.setasMes}
+          onPress={() => {setDataAtual(
+              new Date(dataAtual.setMonth(dataAtual.getMonth() - 1))
+            )
+          }}
+          >
             <TrazerIcones
             grupo_icone="FontAwesome6"
             import_nome="arrow-left"
             cor={colors.white}
             tamanho={width * 0.06}
             />
-          </View>
+          </Pressable>
           <View>
-            <Text style={styleContainer.dataResumo}>{new Date().toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
+            <Text style={styleContainer.dataResumo}>{dataAtual.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
           </View>
-          <View style={styleContainer.setasMes}>
+          <Pressable style={styleContainer.setasMes}
+          onPress={() => {setDataAtual(
+              new Date(dataAtual.setMonth(dataAtual.getMonth() + 1))
+            )
+          }}
+          >
             <TrazerIcones
             grupo_icone="FontAwesome6"
             import_nome="arrow-right"
             cor={colors.white}
             tamanho={width * 0.06}
             />
-          </View>
+          </Pressable>
         </View>
 
         <View style={styleContainer.containerGeral}>

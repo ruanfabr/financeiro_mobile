@@ -23,12 +23,11 @@ const movimentoGastoSchema = z.object({
   recorrente: z.number(),
   categoria: z.number(),
   parcela: z.number(),
-  parcelas_restantes: z.number().nullable().optional(),
-  parcelas_pagas: z.number().nullable().optional(),
-  valor_parcela: z.number().nullable().optional()
+  quantidadeParcelas: z.number().nullable().optional(),
+  valor_total_fatura: z.number().nullable().optional()
 }).superRefine((data, err) => {
-  const arrayCampos = ["parcelas_pagas", "parcelas_restantes", "valor_parcela"] as const
-  if (data.parcela == 1 && (data.parcelas_pagas == null || data.parcelas_restantes == null || data.valor_parcela == null)){
+  const arrayCampos = ["quantidadeParcelas", "valor_total_fatura"] as const
+  if (data.parcela == 1 && (data.quantidadeParcelas == null || data.valor_total_fatura == null)){
     arrayCampos.forEach((item) => {
       if (data[item] == undefined) {
           return err.addIssue({
@@ -52,10 +51,11 @@ type Movimentacoes = {
     status_movimentacao: string;
     tipo_movimentacao: number;
     icone: string | null;
-    parcelas_restantes: number | null;
+    quantidadeParcelas: number | null;
     parcelas_pagas: number | null;
-    valor_parcela: number | null;
+    valor_total_fatura: number | null;
     id_bancoMovimentado: number | null;
+    id_movimento_parcelado: number | null;
 }
 
 type movimentoGastoFormData = z.infer<typeof movimentoGastoSchema>;
@@ -83,6 +83,7 @@ export default function GerandoGasto() {
   const { id, tipoMovimentacaoURL } = useLocalSearchParams<localSearch>();
   const [categoriasLista, setCategoriasLista] = useState<categoriasType[]>([])
   const [bancosLista, setBancosLista] = useState<bancoType[]>([])
+  const [idParcela, setIdParcela] = useState<number | null>(null)
 
   const router = useRouter()
   const db = useSQLiteContext();
@@ -100,10 +101,17 @@ export default function GerandoGasto() {
     defaultValues: {
       dataMovimentacao: String(new Date().toISOString().split('T')[0]),
       parcela: 0,
-      recorrente: 0,
-      parcelas_pagas: 0
+      recorrente: 0
     }
   });
+
+  function dataParaString(data: Date){
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    const dia = String(data.getDate()).padStart(2, "0");
+
+    return `${ano}-${mes}-${dia}`;
+  }
 
   function capitalize(str: string): string {
     if (!str) return '';
@@ -127,11 +135,11 @@ export default function GerandoGasto() {
               m.status_movimentacao,
               m.tipo_movimentacao,
               m.id_bancoMovimentado,
-              mp.parcelas_restantes,
-              mp.parcelas_pagas,
-              mp.valor_parcela
+              m.id_movimento_parcelado,
+              mp.quantidade_parcelas,
+              mp.valor_total_fatura
           FROM movimentacoes m
-          left join movimentoParcelado mp on m.id = mp.id_movimentacao
+          left join movimentoParcelado mp on m.id = mp.id
           WHERE m.id = ?
           `,
           [id?? null]
@@ -144,12 +152,12 @@ export default function GerandoGasto() {
           categoria: movimento?.categoria ?? undefined,
           recorrente: movimento?.recorrente,
           valorMovimentacao: movimento?.valor,
-          valor_parcela: movimento?.valor_parcela ?? undefined,
-          parcela: movimento?.parcelas_restantes && movimento.parcelas_restantes > 0? 1:0,
-          parcelas_restantes: movimento?.parcelas_restantes ?? undefined,
-          parcelas_pagas: movimento?.parcelas_pagas ?? undefined,
+          valor_total_fatura: movimento?.valor_total_fatura ?? undefined,
+          parcela: movimento?.quantidadeParcelas && movimento.quantidadeParcelas > 0? 1:0,
+          quantidadeParcelas: movimento?.quantidadeParcelas ?? undefined,
           banco: movimento?.id_bancoMovimentado ?? null
         })
+        setIdParcela(movimento?.id_movimento_parcelado ?? null)
       }
       verMovimentoGasto()
     }, [])
@@ -188,56 +196,72 @@ export default function GerandoGasto() {
   )
 
   async function salvarMovimentacao(data: movimentoGastoFormData) {
-    await db.runAsync(
-      `
-            INSERT INTO movimentacoes (
-            titulo,
-            valor,
-            descricao,
-            data_emitida,
-            tipo_movimentacao,
-            recorrente,
-            categoria,
-            id_bancoMovimentado
-            )
-            values
-            (
-            ?,?,?,?,?,?,?,?
-            )
-            `,
-      data.tituloMovimentacao,
-      data.valorMovimentacao,
-      data.descricaoMovimentacao ?? null,
-      data.dataMovimentacao,
-      tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
-      data.recorrente,
-      data.categoria,
-      data.banco?? null,
-    )
-    .then(async (res) => {
-      console.log(data.parcela)
-      console.log('salva')
-      if (data.parcela == 1 && data.parcelas_restantes && data.parcelas_restantes > 0){
+    async function insertMovimentacoes(idParcela: number | null = null, data_emitidaParcela: string | null = null){
+      await db.runAsync(
+        `
+              INSERT INTO movimentacoes (
+              titulo,
+              valor,
+              descricao,
+              data_emitida,
+              tipo_movimentacao,
+              recorrente,
+              categoria,
+              id_movimento_parcelado,
+              id_bancoMovimentado
+              )
+              values
+              (
+              ?,?,?,?,?,?,?,?,?
+              )
+              `,
+        data.tituloMovimentacao,
+        data.valorMovimentacao,
+        data.descricaoMovimentacao ?? null,
+        data.dataMovimentacao,
+        tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+        data.recorrente,
+        data.categoria,
+        idParcela,
+        data.banco?? null,
+      )
+    }
+
+    if (data.parcela == 1 && data.quantidadeParcelas && data.quantidadeParcelas > 0){
         await db.runAsync(
           `
           INSERT INTO movimentoParcelado (
-            id_movimentacao
-            ,valor_parcela
-            ,parcelas_pagas
-            ,parcelas_restantes
+            valor_total_fatura
+            ,quantidade_parcelas
           )
             values
-          (?, ?, ?, ?)
+          (?, ?)
           `,
-          res.lastInsertRowId,
-          data.valor_parcela?? null,
-          data.parcelas_pagas?? null,
-          data.parcelas_restantes?? null
+          data.valor_total_fatura?? null,
+          data.quantidadeParcelas,
         )
+        .then(async (res) => {
+          // const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
+          if(data.quantidadeParcelas)
+          for (let i = 0; i < data.quantidadeParcelas; i++){
+            // const mesParcela = mes - 1 + i
+            // const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
+            // const diaParcela = Math.min(dia, ultimoDiaMes)
+            // const dataParcela = dataParaString(new Date(ano, mesParcela, diaParcela))
+
+            await insertMovimentacoes(res.lastInsertRowId)
+          }
+          router.back()
+        })
+        .catch((err) => {
+          console.log('Erro ao salvar movimentação')
+        })
       }
-      router.back()
-    })
-    .catch((err) => { console.log(err) })
+    else {
+      insertMovimentacoes()
+      .then((res) => {router.back()})
+      .catch((err) => {console.log('erro ao salvar')})
+    }
   }
 
   async function editarMovimentacao(data: movimentoGastoFormData) {
@@ -268,23 +292,27 @@ export default function GerandoGasto() {
         await db.runAsync(
           `
           INSERT INTO movimentoParcelado (
-            id_movimentacao
-            ,valor_parcela
-            ,parcelas_pagas
-            ,parcelas_restantes
+            valor_total_fatura
+            ,quantidade_parcelas
             )
             values
-            (?, ?, ?, ?)
-            ON CONFLICT(id_movimentacao) DO UPDATE SET
-            parcelas_restantes = excluded.parcelas_restantes,
-            parcelas_pagas = excluded.parcelas_pagas,
-            valor_parcela = excluded.valor_parcela
+            (?, ?)
             `,
-            id?? null,
-            data.valor_parcela?? null,
-            data.parcelas_pagas?? null,
-            data.parcelas_restantes?? null
+            data.valor_total_fatura?? null,
+            data.quantidadeParcelas?? null
           )
+        .then(async (res) => {
+          id && 
+          await db.runAsync(
+            `
+            UPDATE movimentacoes
+            set id_movimento_parcelado = ?
+            where id = ?
+            `,
+            res.lastInsertRowId,
+            id
+          )
+        })
         console.log('edit movimento parcelado')
       }
       else {
@@ -292,10 +320,21 @@ export default function GerandoGasto() {
         await db.runAsync(
           `
           DELETE from movimentoParcelado
-          where id_movimentacao = ?;
+          where id = ?;
+          `,
+          // id?? null
+        )
+        .then(async (res) => {
+          await db.runAsync(
+          `
+          UPDATE movimentacoes set
+          id_movimento_parcelado = null
+          where id = ?;
           `,
           id?? null
         )
+        })
+        .catch((err) => {console.log('erro ao excluir parcelas')})
       }
       router.back()
     })
@@ -367,15 +406,15 @@ export default function GerandoGasto() {
               <>
               <InputText
               control={control}
-              name="valor_parcela"
+              name="valor_total_fatura"
               label="Valor da Parcela"
               placeholder="Valor da Parcela"
               type="real"
               clearErrors={clearErrors}
-              error={errors.valor_parcela?.message}
+              error={errors.valor_total_fatura?.message}
               />
 
-              <InputText
+              {/* <InputText
               control={control}
               name="parcelas_pagas"
               label="Número de Parcelas Pagas"
@@ -383,16 +422,16 @@ export default function GerandoGasto() {
               type="number"
               clearErrors={clearErrors}
               error={errors.parcelas_pagas?.message}
-              />
+              /> */}
 
               <InputText
               control={control}
-              name="parcelas_restantes"
-              label="Número de Parcelas Restantes"
+              name="quantidadeParcelas"
+              label="Quantidade de parcelas"
               placeholder="Parcelas Restantes"
               type="number"
               clearErrors={clearErrors}
-              error={errors.parcelas_restantes?.message}
+              error={errors.quantidadeParcelas?.message}
               />
               </>
               : null
