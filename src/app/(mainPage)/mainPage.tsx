@@ -53,18 +53,17 @@ export default function MainPage() {
                         ,m.recorrente
                         ,m.status_movimentacao
                         ,m.tipo_movimentacao
-                        ,mp.valor_parcela
-                        ,mp.parcelas_pagas
-                        ,mp.parcelas_restantes
+                        ,mp.valor_total_fatura
+                        ,mp.quantidade_parcelas
                         ,c.nome_categoria
                         ,c.icone
                         ,i.grupo_icone
                         ,i.import_name as import_icone
                       FROM movimentacoes m
-                      LEFT JOIN movimentoParcelado mp on m.id = mp.id_movimentacao
+                      LEFT JOIN movimentoParcelado mp on m.id_movimento_parcelado = mp.id
                       JOIN categorias c on m.categoria = c.id
                       JOIN icones i on c.icone = i.id
-                      WHERE
+                      --WHERE
                   `);
         setDadosMovimentacoes(movimentacoes);
       }

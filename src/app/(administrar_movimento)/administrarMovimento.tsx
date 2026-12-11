@@ -5,13 +5,13 @@ import { ScreenWrapper } from "@/components/ScreenWrapper";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSQLiteContext } from "expo-sqlite";
 import { useForm } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import z from "zod";
 import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { InputDate } from "@/components/input/InputDate";
 import { InputCheckbox } from "@/components/input/checkBox";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const movimentoGastoSchema = z.object({
   tituloMovimentacao: z.string().min(3, "Pelo menos 3 caracteres"),
@@ -20,14 +20,16 @@ const movimentoGastoSchema = z.object({
   banco: z.number().nullish(),
   // dataMovimentacao: z.date()
   dataMovimentacao: z.string(), // PARA VIÉS DE TESTE, DESABILITAR DEPOIS
+  adicionarDataLimite: z.number(),
+  dataLimite: z.string().nullish(), // PARA VIÉS DE TESTE, DESABILITAR DEPOIS
   recorrente: z.number(),
   categoria: z.number(),
   parcela: z.number(),
   quantidadeParcelas: z.number().nullable().optional(),
-  valor_total_fatura: z.number().nullable().optional()
+  valor_parcela: z.number().nullable().optional()
 }).superRefine((data, err) => {
-  const arrayCampos = ["quantidadeParcelas", "valor_total_fatura"] as const
-  if (data.parcela == 1 && (data.quantidadeParcelas == null || data.valor_total_fatura == null)){
+  const arrayCampos = ["quantidadeParcelas", "valor_parcela"] as const
+  if (data.parcela == 1 && (data.quantidadeParcelas == null || data.valor_parcela == null)){
     arrayCampos.forEach((item) => {
       if (data[item] == undefined) {
           return err.addIssue({
@@ -46,12 +48,14 @@ type Movimentacoes = {
     valor: number;
     descricao: string | null;
     data_emitida: string;
+    data_limite_movimentacao: string | null;
+    adicionarDataLimite: number;
     categoria: number | null;
     recorrente: number;
     status_movimentacao: string;
     tipo_movimentacao: number;
     icone: string | null;
-    quantidadeParcelas: number | null;
+    quantidade_parcelas: number | null;
     parcelas_pagas: number | null;
     valor_total_fatura: number | null;
     id_bancoMovimentado: number | null;
@@ -93,6 +97,7 @@ export default function GerandoGasto() {
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<movimentoGastoFormData>({
     resolver: zodResolver(movimentoGastoSchema),
@@ -101,6 +106,7 @@ export default function GerandoGasto() {
     defaultValues: {
       dataMovimentacao: String(new Date().toISOString().split('T')[0]),
       parcela: 0,
+      adicionarDataLimite: 0,
       recorrente: 0
     }
   });
@@ -130,6 +136,7 @@ export default function GerandoGasto() {
               m.valor,
               m.descricao,
               m.data_emitida,
+              m.data_limite_movimentacao,
               m.categoria,
               m.recorrente,
               m.status_movimentacao,
@@ -139,7 +146,7 @@ export default function GerandoGasto() {
               mp.quantidade_parcelas,
               mp.valor_total_fatura
           FROM movimentacoes m
-          left join movimentoParcelado mp on m.id = mp.id
+          left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
           WHERE m.id = ?
           `,
           [id?? null]
@@ -149,12 +156,14 @@ export default function GerandoGasto() {
           tituloMovimentacao: movimento?.titulo,
           descricaoMovimentacao: movimento?.descricao,
           dataMovimentacao: movimento?.data_emitida,
+          adicionarDataLimite: movimento?.data_limite_movimentacao? 1:0,
+          dataLimite: movimento?.data_limite_movimentacao,
           categoria: movimento?.categoria ?? undefined,
           recorrente: movimento?.recorrente,
-          valorMovimentacao: movimento?.valor,
-          valor_total_fatura: movimento?.valor_total_fatura ?? undefined,
-          parcela: movimento?.quantidadeParcelas && movimento.quantidadeParcelas > 0? 1:0,
-          quantidadeParcelas: movimento?.quantidadeParcelas ?? undefined,
+          valorMovimentacao: movimento?.valor_total_fatura? movimento.valor_total_fatura:movimento?.valor,
+          valor_parcela: movimento?.valor ?? undefined,
+          parcela: movimento?.quantidade_parcelas && movimento.quantidade_parcelas > 0? 1:0,
+          quantidadeParcelas: movimento?.quantidade_parcelas ?? undefined,
           banco: movimento?.id_bancoMovimentado ?? null
         })
         setIdParcela(movimento?.id_movimento_parcelado ?? null)
@@ -196,7 +205,7 @@ export default function GerandoGasto() {
   )
 
   async function salvarMovimentacao(data: movimentoGastoFormData) {
-    async function insertMovimentacoes(idParcela: number | null = null, data_emitidaParcela: string | null = null){
+    async function insertMovimentacoes(valorMovimentacao: number, data_limite: string | null = null, idParcela: number | null = null){
       await db.runAsync(
         `
               INSERT INTO movimentacoes (
@@ -204,6 +213,7 @@ export default function GerandoGasto() {
               valor,
               descricao,
               data_emitida,
+              data_limite_movimentacao,
               tipo_movimentacao,
               recorrente,
               categoria,
@@ -212,13 +222,14 @@ export default function GerandoGasto() {
               )
               values
               (
-              ?,?,?,?,?,?,?,?,?
+              ?,?,?,?,?,?,?,?,?,?
               )
               `,
         data.tituloMovimentacao,
-        data.valorMovimentacao,
+        valorMovimentacao,
         data.descricaoMovimentacao ?? null,
         data.dataMovimentacao,
+        data_limite?? null,
         tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
         data.recorrente,
         data.categoria,
@@ -237,19 +248,19 @@ export default function GerandoGasto() {
             values
           (?, ?)
           `,
-          data.valor_total_fatura?? null,
+          data.valorMovimentacao?? null,
           data.quantidadeParcelas,
         )
         .then(async (res) => {
-          // const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
-          if(data.quantidadeParcelas)
+          const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
+          if(data.quantidadeParcelas && data.valor_parcela)
           for (let i = 0; i < data.quantidadeParcelas; i++){
-            // const mesParcela = mes - 1 + i
-            // const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
-            // const diaParcela = Math.min(dia, ultimoDiaMes)
-            // const dataParcela = dataParaString(new Date(ano, mesParcela, diaParcela))
+            const mesParcela = mes - 1 + i
+            const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
+            const diaParcela = Math.min(dia, ultimoDiaMes)
+            const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
 
-            await insertMovimentacoes(res.lastInsertRowId)
+            await insertMovimentacoes(data.valor_parcela, dataLimite, res.lastInsertRowId)
           }
           router.back()
         })
@@ -258,7 +269,7 @@ export default function GerandoGasto() {
         })
       }
     else {
-      insertMovimentacoes()
+      insertMovimentacoes(data.valorMovimentacao, data.adicionarDataLimite? data.dataLimite:null)
       .then((res) => {router.back()})
       .catch((err) => {console.log('erro ao salvar')})
     }
@@ -273,22 +284,24 @@ export default function GerandoGasto() {
         valor = ?,
         descricao = ?,
         data_emitida = ?,
+        data_limite_movimentacao = ?,
         recorrente = ?,
         categoria = ?,
         id_bancoMovimentado = ?
       WHERE id = ?
       `,
       data.tituloMovimentacao,
-      data.valorMovimentacao,
+      data.parcela == 1? data.valor_parcela??null:data.valorMovimentacao,
       data.descricaoMovimentacao ?? null,
       data.dataMovimentacao,
+      data.adicionarDataLimite? data.dataLimite?? null:null,
       data.recorrente,
       data.categoria,
       data.banco?? null,
       id?? null
     ).then(async () => {
       console.log(data.parcela)
-      if (data.parcela == 1){
+      if (data.parcela == 1 && idParcela == null){
         await db.runAsync(
           `
           INSERT INTO movimentoParcelado (
@@ -298,7 +311,7 @@ export default function GerandoGasto() {
             values
             (?, ?)
             `,
-            data.valor_total_fatura?? null,
+            data.valorMovimentacao?? null,
             data.quantidadeParcelas?? null
           )
         .then(async (res) => {
@@ -315,23 +328,38 @@ export default function GerandoGasto() {
         })
         console.log('edit movimento parcelado')
       }
+      else if (data.parcela == 1 && idParcela){
+        id && data.quantidadeParcelas &&
+        await db.runAsync(
+            `
+            UPDATE movimentoParcelado
+            set valor_total_fatura = ? , quantidade_parcelas = ?
+            where id = ?
+            `,
+            data.valorMovimentacao,
+            data.quantidadeParcelas,
+            idParcela
+          )
+      }
       else {
         console.log('deletando movimento parcelado')
+        if (idParcela)
         await db.runAsync(
           `
           DELETE from movimentoParcelado
           where id = ?;
           `,
-          // id?? null
+          idParcela
         )
         .then(async (res) => {
+          if(id)
           await db.runAsync(
           `
           UPDATE movimentacoes set
           id_movimento_parcelado = null
           where id = ?;
           `,
-          id?? null
+          id
         )
         })
         .catch((err) => {console.log('erro ao excluir parcelas')})
@@ -343,6 +371,17 @@ export default function GerandoGasto() {
     })
   }
 
+
+  useEffect(() => {
+    const valorMovimento = watch('valorMovimentacao')
+    const qtdParcela = watch('quantidadeParcelas')
+    console.log(valorMovimento)
+    console.log(qtdParcela)
+    if (valorMovimento && qtdParcela){
+      setValue('valor_parcela', valorMovimento / qtdParcela)
+    }
+  }, [watch('quantidadeParcelas')])
+  // -------------------------------------------- //
   return (
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
@@ -375,23 +414,43 @@ export default function GerandoGasto() {
               clearErrors={clearErrors}
               keyboardType="numeric"
               type="real"
-              placeholder="Valor"
+              placeholder="Valor Total"
               error={errors.valorMovimentacao?.message}
             />
 
             <InputDate
               control={control}
               name="dataMovimentacao"
-              label="Data efetuada"
+              label="Data Efetuada"
               clearErrors={clearErrors}
               error={errors.dataMovimentacao?.message}
             />
+
+            <InputCheckbox
+              control={control}
+              name="adicionarDataLimite"
+              label="Adicionar Data Limite"
+              size={30}
+            />
+
+            {
+              watch('adicionarDataLimite') == 1?
+            <InputDate
+              control={control}
+              name="dataLimite"
+              label="Data Limite"
+              clearErrors={clearErrors}
+              error={errors.dataMovimentacao?.message}
+            />
+            : null
+            }
 
             <InputCheckbox
             control={control}
             name="recorrente"
             label="Recorrente"
             size={30}
+            onPress={() => setValue('parcela', 0)}
             />
 
             <InputCheckbox
@@ -399,31 +458,15 @@ export default function GerandoGasto() {
             name="parcela"
             label="parcela"
             size={30}
+            onPress={() => {
+              setValue('recorrente', 0)
+              setValue('quantidadeParcelas', 1)
+            }}
             />
 
             {
               watch("parcela") == 1?
               <>
-              <InputText
-              control={control}
-              name="valor_total_fatura"
-              label="Valor da Parcela"
-              placeholder="Valor da Parcela"
-              type="real"
-              clearErrors={clearErrors}
-              error={errors.valor_total_fatura?.message}
-              />
-
-              {/* <InputText
-              control={control}
-              name="parcelas_pagas"
-              label="Número de Parcelas Pagas"
-              placeholder="Parcelas Pagas"
-              type="number"
-              clearErrors={clearErrors}
-              error={errors.parcelas_pagas?.message}
-              /> */}
-
               <InputText
               control={control}
               name="quantidadeParcelas"
@@ -432,6 +475,16 @@ export default function GerandoGasto() {
               type="number"
               clearErrors={clearErrors}
               error={errors.quantidadeParcelas?.message}
+              />
+
+              <InputText
+              control={control}
+              name="valor_parcela"
+              label="Valor da Parcela"
+              placeholder="Valor da Parcela"
+              type="real"
+              clearErrors={clearErrors}
+              error={errors.valor_parcela?.message}
               />
               </>
               : null
