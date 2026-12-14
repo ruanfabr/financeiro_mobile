@@ -74,7 +74,7 @@ type movimentoGastoFormData = z.infer<typeof movimentoGastoSchema>;
 type localSearch = {
   id?: string;
   tipoMovimentacaoURL: string;
-  modoEdit: 'movimento' | 'parcela';
+  modoEdit: 'movimento' | 'todasParcelas';
 }
 
 type categoriasType = {
@@ -286,122 +286,219 @@ export default function GerandoGasto() {
     }
   }
 
-  async function editarMovimentacao(data: movimentoGastoFormData) {
+  async function editarMovimentacaoParcela(data: movimentoGastoFormData) {
     console.log('edit')
     
-      if (modoEdit === "parcela"){
-      id &&
-      await db.runAsync(
-        `
-        UPDATE movimentacoes SET
-          titulo = ?,
-          valor = ?,
-          descricao = ?,
-          data_emitida = ?,
-          data_limite_movimentacao = ?,
-          recorrente = ?,
-          categoria = ?,
-          id_bancoMovimentado = ?
-        WHERE id = ?
-        `,
+    //   if (modoEdit === "movimento"){
+    //   id &&
+    //   await db.runAsync(
+    //     `
+    //     UPDATE movimentacoes SET
+    //       titulo = ?,
+    //       valor = ?,
+    //       descricao = ?,
+    //       data_emitida = ?,
+    //       data_limite_movimentacao = ?,
+    //       recorrente = ?,
+    //       categoria = ?,
+    //       id_bancoMovimentado = ?
+    //     WHERE id = ?
+    //     `,
 
-        data.tituloMovimentacao,
-        data.parcela == 1? data.valor_parcela??null:data.valorMovimentacao,
-        data.descricaoMovimentacao ?? null,
-        data.dataMovimentacao,
-        data.adicionarDataLimite? data.dataLimite?? null:null,
-        data.recorrente,
-        data.categoria,
-        data.banco?? null,
-        id
-      ).then(async () => {
-        console.log(data.parcela)
-        if (data.parcela == 1 && idParcela == null){
-          await db.runAsync(
-            `
-            INSERT INTO movimentoParcelado (
-              valor_total_fatura
-              ,quantidade_parcelas
-              )
-              values
-              (?, ?)
-              `,
-              data.valorMovimentacao?? null,
-              data.quantidadeParcelas?? null
-            )
-          .then(async (res) => {
-            id && 
-            await db.runAsync(
-              `
-              UPDATE movimentacoes
-              set id_movimento_parcelado = ?
-              where id = ?
-              `,
-              res.lastInsertRowId,
-              id
-            )
-          })
-          console.log('edit movimento parcelado')
-        }
-        else if (data.parcela == 1 && idParcela){
-          if (idParcela && data.quantidadeParcelas && qtdParcelaEdit && qtdParcelaEdit - data.quantidadeParcelas > 0)
-          await db.runAsync(
-            `
-            DELETE from movimentacoes
-            where id in (
-              SELECT
-                id
-              FROM movimentacoes
-              WHERE id_movimento_parcelado = ?
-              ORDER BY id desc
-              LIMIT ?
-            )
-            `,
-            idParcela,
-            qtdParcelaEdit - data.quantidadeParcelas
-          )
-          id && data.quantidadeParcelas && 
-            await db.runAsync(
-              `
-              UPDATE movimentoParcelado
-              set valor_total_fatura = ? , quantidade_parcelas = ?
-              where id = ?
-              `,
-              data.valorMovimentacao,
-              data.quantidadeParcelas,
-              idParcela
-            )
-        }
-        else {
-          console.log('deletando movimento parcelado')
-          if (idParcela)
-          await db.runAsync(
-            `
-            DELETE from movimentoParcelado
-            where id = ?;
-            `,
-            idParcela
-          )
-          .then(async (res) => {
-            if(id)
-            await db.runAsync(
-            `
-            UPDATE movimentacoes set
-            id_movimento_parcelado = null
-            where id = ?;
-            `,
-            id
-          )
-          })
-          .catch((err) => {console.log('erro ao excluir parcelas')})
-        }
-        router.back()
-      })
-      .catch((err) => {
-        console.log('erro ao inserir parcelas: ', err)
-      })
-    }
-    else {      
+    //     data.tituloMovimentacao,
+    //     data.parcela == 1? data.valor_parcela??null:data.valorMovimentacao,
+    //     data.descricaoMovimentacao ?? null,
+    //     data.dataMovimentacao,
+    //     data.adicionarDataLimite? data.dataLimite?? null:null,
+    //     data.recorrente,
+    //     data.categoria,
+    //     data.banco?? null,
+    //     id
+    //   ).then(async () => {
+    //     console.log(data.parcela)
+    //     if (data.parcela == 1 && idParcela == null){
+    //       await db.runAsync(
+    //         `
+    //         INSERT INTO movimentoParcelado (
+    //           valor_total_fatura
+    //           ,quantidade_parcelas
+    //           )
+    //           values
+    //           (?, ?)
+    //           `,
+    //           data.valorMovimentacao?? null,
+    //           data.quantidadeParcelas?? null
+    //         )
+    //       .then(async (res) => {
+    //         id && 
+    //         await db.runAsync(
+    //           `
+    //           UPDATE movimentacoes
+    //           set id_movimento_parcelado = ?
+    //           where id = ?
+    //           `,
+    //           res.lastInsertRowId,
+    //           id
+    //         )
+    //       })
+    //       console.log('edit movimento parcelado')
+    //     }
+    //     else if (data.parcela == 1 && idParcela){
+    //       if (id && data.quantidadeParcelas){
+    //         await db.runAsync(
+    //           `
+    //           UPDATE movimentoParcelado
+    //           set valor_total_fatura = ? , quantidade_parcelas = ?
+    //           where id = ?
+    //           `,
+    //           data.valorMovimentacao,
+    //           data.quantidadeParcelas,
+    //           idParcela
+    //         )
+    //       }
+    //       if (idParcela && data.quantidadeParcelas && qtdParcelaEdit && qtdParcelaEdit > data.quantidadeParcelas){
+
+    //         await db.runAsync(
+    //         `
+    //         DELETE from movimentacoes
+    //         where id in (
+    //           SELECT
+    //             id
+    //           FROM movimentacoes
+    //           WHERE id_movimento_parcelado = ?
+    //           ORDER BY id desc
+    //           LIMIT ?
+    //         )
+    //         `,
+    //         idParcela,
+    //         qtdParcelaEdit - data.quantidadeParcelas
+    //       )
+    //     }
+    //       else if (idParcela && data.quantidadeParcelas && qtdParcelaEdit && qtdParcelaEdit < data.quantidadeParcelas){
+    //         const parcelas = await db.getAllAsync<Movimentacoes>(
+    //           `
+    //             SELECT
+    //                 m.id,
+    //                 m.titulo,
+    //                 m.valor,
+    //                 m.descricao,
+    //                 m.data_emitida,
+    //                 m.data_limite_movimentacao,
+    //                 m.categoria,
+    //                 m.recorrente,
+    //                 m.status_movimentacao,
+    //                 m.tipo_movimentacao,
+    //                 m.id_bancoMovimentado,
+    //                 m.id_movimento_parcelado,
+    //                 mp.quantidade_parcelas,
+    //                 mp.valor_total_fatura
+    //             FROM movimentacoes m
+    //             left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
+    //             WHERE m.id_movimento_parcelado = ?
+    //             ORDER BY m.data_limite_movimentacao asc
+    //             `,
+    //             idParcela
+    //         )
+
+    //         await db.withTransactionAsync(async () => {
+    //           if (data.quantidadeParcelas)
+    //           for (let i = 0; i < data.quantidadeParcelas; i++) {
+    //             const item = parcelas[i]
+    //             const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
+    //             const mesParcela = mes - 1 + i
+    //             const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
+    //             const diaParcela = Math.min(dia, ultimoDiaMes)
+    //             const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
+    //             if(item)
+    //             await db.runAsync(
+    //               `
+    //                     INSERT INTO movimentacoes (
+    //                     titulo,
+    //                     valor,
+    //                     descricao,
+    //                     data_emitida,
+    //                     data_limite_movimentacao,
+    //                     tipo_movimentacao,
+    //                     recorrente,
+    //                     categoria,
+    //                     id_movimento_parcelado,
+    //                     id_bancoMovimentado
+    //                     )
+    //                     values
+    //                     (
+    //                     ?,?,?,?,?,?,?,?,?,?
+    //                     )
+    //                     `,
+    //               data.tituloMovimentacao,
+    //               data.valor_parcela?? data.valorMovimentacao,
+    //               data.descricaoMovimentacao ?? null,
+    //               data.dataMovimentacao,
+    //               dataLimite,
+    //               tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+    //               data.recorrente,
+    //               data.categoria,
+    //               idParcela,
+    //               data.banco?? null,
+    //             )
+    //           }
+    //         })
+    //       }
+    //     else {
+    //       console.log('deletando movimento parcelado')
+    //       if (idParcela)
+    //       await db.runAsync(
+    //         `
+    //         DELETE from movimentoParcelado
+    //         where id = ?;
+    //         `,
+    //         idParcela
+    //       )
+    //       .then(async (res) => {
+    //         if(id && qtdParcelaEdit){
+    //           const idsParcelasMovimentacao = await db.getAllAsync<number>(
+    //             `
+    //             SELECT
+    //               id
+    //             FROM movimentacoes
+    //             WHERE id_movimento_parcelado = ?
+    //             order by id desc
+    //             LIMIT ?
+    //             `,
+    //             idParcela,
+    //             qtdParcelaEdit - 1
+    //           )
+    //           await db.withTransactionAsync(async () => {
+    //             for (let i = qtdParcelaEdit - 1; i < 0; i++){
+    //               const item = idsParcelasMovimentacao
+
+    //               await db.runAsync(
+    //                 `
+    //                 DELETE FROM movimentacoes
+    //                 WHERE id = ?
+    //                 `,
+    //                 item
+    //               )
+    //             }
+    //           })
+    //             await db.runAsync(
+    //           `
+    //           UPDATE movimentacoes set
+    //           id_movimento_parcelado = null
+    //           where id_movimento_parcelado = ?;
+    //           `,
+    //         idParcela
+    //       )
+    //       }
+    //       })
+    //       .catch((err) => {console.log('erro ao excluir parcelas')})
+    //     }
+    //     router.back()
+    //   }})
+    //   .catch((err) => {
+    //     console.log('erro ao inserir parcelas: ', err)
+    //   })
+    // }
+    
         const parcelas = await db.getAllAsync<Movimentacoes>(
         `
           SELECT
@@ -427,41 +524,105 @@ export default function GerandoGasto() {
           idParcela
       )
 
-      for (let i = 0; i < parcelas.length; i++) {
+      await db.withTransactionAsync(async () => {
+        if (qtdParcelaEdit && data.quantidadeParcelas && qtdParcelaEdit > data.quantidadeParcelas){
+          await db.runAsync(
+            `
+            DELETE FROM movimentacoes
+            WHERE id in (
+            SELECT
+              id
+            FROM movimentacoes
+            WHERE id_movimento_parcelado = ?
+            ORDER BY data_limite_movimentacao desc
+            limit ?
+            )
+            `,
+            idParcela,
+            qtdParcelaEdit - data.quantidadeParcelas
+          )
+        }
+
+      if (data.quantidadeParcelas)
+      for (let i = 0; i < data.quantidadeParcelas; i++) {
         const item = parcelas[i]
         const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
         const mesParcela = mes - 1 + i
         const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
         const diaParcela = Math.min(dia, ultimoDiaMes)
         const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
+        if (item){
+          await db.runAsync(
+            `
+            UPDATE movimentacoes SET
+              titulo = ?,
+              valor = ?,
+              descricao = ?,
+              data_emitida = ?,
+              data_limite_movimentacao = ?,
+              recorrente = ?,
+              categoria = ?,
+              id_bancoMovimentado = ?
+            WHERE id = ?
+            `,
+    
+            data.tituloMovimentacao,
+            data.parcela == 1? data.valor_parcela??null:data.valorMovimentacao,
+            data.descricaoMovimentacao ?? null,
+            data.dataMovimentacao,
+            dataLimite,
+            data.recorrente,
+            data.categoria,
+            data.banco?? null,
+            item.id
+          )
+        }
+        else {
+            await db.runAsync(
+              `
+                    INSERT INTO movimentacoes (
+                    titulo,
+                    valor,
+                    descricao,
+                    data_emitida,
+                    data_limite_movimentacao,
+                    tipo_movimentacao,
+                    recorrente,
+                    categoria,
+                    id_movimento_parcelado,
+                    id_bancoMovimentado
+                    )
+                    values
+                    (
+                    ?,?,?,?,?,?,?,?,?,?
+                    )
+                    `,
+              data.tituloMovimentacao,
+              data.valor_parcela?? data.valorMovimentacao,
+              data.descricaoMovimentacao ?? null,
+              data.dataMovimentacao,
+              dataLimite,
+              tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+              data.recorrente,
+              data.categoria,
+              idParcela,
+              data.banco?? null,
+            )
+          }
 
+        }
         await db.runAsync(
           `
-          UPDATE movimentacoes SET
-            titulo = ?,
-            valor = ?,
-            descricao = ?,
-            data_emitida = ?,
-            data_limite_movimentacao = ?,
-            recorrente = ?,
-            categoria = ?,
-            id_bancoMovimentado = ?
-          WHERE id = ?
+          UPDATE movimentoParcelado
+          set valor_total_fatura = ? , quantidade_parcelas = ?
+          where id = ?
           `,
-  
-          data.tituloMovimentacao,
-          data.parcela == 1? data.valor_parcela??null:data.valorMovimentacao,
-          data.descricaoMovimentacao ?? null,
-          data.dataMovimentacao,
-          dataLimite,
-          data.recorrente,
-          data.categoria,
-          data.banco?? null,
-          item.id
+          data.valorMovimentacao,
+          data.quantidadeParcelas?? null,
+          idParcela
         )
-        }
-
-    }
+      })
+        router.back()
   }
 
 
@@ -566,6 +727,7 @@ export default function GerandoGasto() {
               label="Quantidade de parcelas"
               placeholder="Parcelas Restantes"
               type="number"
+              // editable={modoEdit === 'todasParcelas'?}
               clearErrors={clearErrors}
               error={errors.quantidadeParcelas?.message}
               />
@@ -610,7 +772,7 @@ export default function GerandoGasto() {
         <ButtonComponent
           label={!id? "Salvar":"Editar"}
           variant={tipoMovimentacaoURL.toLowerCase() == "ganho"? "green":"red"}
-          onPress={() => !id? handleSubmit(salvarMovimentacao, (err) => console.log(err))():handleSubmit(editarMovimentacao, (err) => console.log(err))()}
+          onPress={() => !id? handleSubmit(salvarMovimentacao, (err) => console.log(err))():handleSubmit(editarMovimentacaoParcela, (err) => console.log(err))()}
         />
       </View>
     </ScreenWrapper>

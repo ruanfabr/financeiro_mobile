@@ -305,7 +305,8 @@ export default function VerMovimentoDetalhado() {
                         pathname: '/(administrar_movimento)/administrarMovimento',
                         params: {
                             id: dadosMovimento.id,
-                            tipoMovimentacaoURL: dadosMovimento.tipo_movimentacao == 1? "Ganho":"Gasto"
+                            tipoMovimentacaoURL: dadosMovimento.tipo_movimentacao == 1? "Ganho":"Gasto",
+                            modoEdit: 'movimento'
                         }
                         })
                         sheetRef.current?.dismiss()
@@ -321,6 +322,31 @@ export default function VerMovimentoDetalhado() {
 
                         <Text style={[styleContainer.textoOpcoes, {color: colors.text}]}>
                             Editar movimentação
+                        </Text>
+                    </Pressable>
+
+                    <Pressable style={styleContainer.btOpcoes} onPress={() => {
+                        router.push({
+                        pathname: '/(administrar_movimento)/administrarMovimento',
+                        params: {
+                            id: dadosMovimento.id,
+                            tipoMovimentacaoURL: dadosMovimento.tipo_movimentacao == 1? "Ganho":"Gasto",
+                            modoEdit: 'todasParcelas'
+                        }
+                        })
+                        sheetRef.current?.dismiss()
+                        }}>
+                        <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.purpleSoft}]}>
+                            <TrazerIcones
+                            grupo_icone="FontAwesome6"
+                            import_nome="pencil"
+                            tamanho={width * 0.05}
+                            cor={colors.purple}
+                            />
+                        </View>
+
+                        <Text style={[styleContainer.textoOpcoes, {color: colors.text}]}>
+                            Editar Todas as parcelas
                         </Text>
                     </Pressable>
 
