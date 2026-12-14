@@ -286,6 +286,10 @@ export default function GerandoGasto() {
     }
   }
 
+  async function editarMovimentacaoUnica(data: movimentoGastoFormData) {
+    
+  }
+
   async function editarMovimentacaoParcela(data: movimentoGastoFormData) {
     console.log('edit')
     
