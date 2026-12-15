@@ -10,8 +10,8 @@ App mobile de organização financeira pessoal: registrar ganhos e gastos, acomp
 - [x] Cadastro de ganho e de gasto
 - [x] Tela de detalhe da movimentação
 - [x] Excluir movimentação
-- [x] Editar movimentação (ganho e gasto)
-- [x] Acompanhar parcelas (barra de progresso e marcar parcela como paga)
+- [x] Editar movimentação (ganho e gasto), com opção de editar só uma parcela ou todas as parcelas da compra
+- [x] Acompanhar parcelas (barra de progresso e marcar movimentação como paga ou pendente)
 - [ ] Telas de "ver mais" para ganhos e gastos
 - [ ] Gerenciamento de categorias
 - [ ] Bancos de crédito (cadastro e lista em andamento)

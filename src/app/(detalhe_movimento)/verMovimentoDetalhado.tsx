@@ -15,12 +15,13 @@ type Movimentacoes = {
     id: number;
     titulo: string;
     valor: number;
+    valorTotalFatura: number | null;
     descricao: string | null;
     data_emitida: string;
     categoria: number | null;
     recorrente: number;
-    parcelas_pagas: number;
-    parcelas_restantes: number;
+    qtdParcelaPagas: number;
+    quantidade_parcelas: number;
     status_movimentacao: string;
     tipo_movimentacao: number;
     nome_categoria: string | null ;
@@ -32,8 +33,8 @@ type Movimentacoes = {
 type parcelaMovimentacao = {
     id: number;
     id_movimentacao: number;
-    parcelas_pagas: number;
-    parcelas_restantes: number;
+    qtdParcelaPagas: number;
+    quantidade_parcelas: number;
 }
 
 type localSearch = {
@@ -75,8 +76,8 @@ export default function VerMovimentoDetalhado() {
                         ,m.data_emitida
                         ,m.categoria
                         ,m.recorrente
-                        ,mp.parcelas_pagas
-                        ,mp.parcelas_restantes
+                        ,ifnull(mp.valor_total_fatura, 0) as valorTotalFatura
+                        ,ifnull(mp.quantidade_parcelas, 0) as quantidade_parcelas
                         ,m.status_movimentacao
                         ,m.tipo_movimentacao
                         ,m.icone
@@ -84,8 +85,15 @@ export default function VerMovimentoDetalhado() {
                         ,c.icone
                         ,i.grupo_icone
                         ,i.import_name as import_icone
+                        ,(
+                        SELECT
+                        count(*)
+                        FROM movimentacoes 
+                        where id_movimento_parcelado = m.id_movimento_parcelado
+                        and status_movimentacao = 'PG'
+                        ) as qtdParcelaPagas
                     FROM movimentacoes m
-                    LEFT JOIN movimentoParcelado mp on m.id = mp.id_movimentacao
+                    LEFT JOIN movimentoParcelado mp on m.id_movimento_parcelado = mp.id
                     JOIN categorias c on m.categoria = c.id
                     JOIN icones i on c.icone = i.id
                     WHERE m.id = ?
@@ -114,9 +122,9 @@ export default function VerMovimentoDetalhado() {
     async function marcarComoPago(id: number) {
         await db.runAsync(
             `
-            UPDATE movimentoParcelado
-            SET parcelas_pagas = parcelas_pagas + 1
-            WHERE id_movimentacao = ? and parcelas_pagas < parcelas_restantes
+            UPDATE movimentacoes
+            SET status_movimentacao = 'PG'
+            WHERE id = ?
             `,
             id
         )
@@ -130,9 +138,9 @@ export default function VerMovimentoDetalhado() {
     async function retirarPagamento(id: number) {
         await db.runAsync(
             `
-            UPDATE movimentoParcelado
-            set parcelas_pagas = parcelas_pagas - 1
-            WHERE id_movimentacao = ? and parcelas_pagas > 0
+            UPDATE movimentacoes
+            set status_movimentacao = 'P'
+            WHERE id = ?
             `,
             id
         )
@@ -149,11 +157,6 @@ export default function VerMovimentoDetalhado() {
 
             <View style={styleContainer.headerMovimentacao}>
                 <View style={[styleContainer.iconMovimento, {backgroundColor: dadosMovimento.tipo_movimentacao == 1? colors.greenSoft : colors.redSoft}]}>
-                    {/* <FontAwesome6
-                    name={dadosMovimento.icone || "dollar-sign"}
-                    size={width * 0.1}
-                    color={dadosMovimento.tipo_movimentacao == 1? colors.green : colors.red}
-                    /> */}
                     <TrazerIcones
                     grupo_icone={dadosMovimento.grupo_icone}
                     import_nome={dadosMovimento.import_icone}
@@ -207,20 +210,20 @@ export default function VerMovimentoDetalhado() {
             <View style={[styleContainer.innerContainerBloco, {width: '100%'}]}>
                 <View>
                     {
-                        dadosMovimento.parcelas_restantes || 0 > 0? (
+                        dadosMovimento.quantidade_parcelas || 0 > 0? (
                         <View style={{gap: 16}}>
                             <View style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>
                                 <Text style={styleContainer.descCard}>
                                     Parcelas
                                 </Text>
                                 <Text style={styleContainer.descCard}>
-                                    {dadosMovimento.parcelas_pagas} de {dadosMovimento.parcelas_restantes} Pagas
+                                    {dadosMovimento.qtdParcelaPagas} de {dadosMovimento.quantidade_parcelas} Pagas
                                 </Text>
                             </View>
 
                             <View>
                                 <View style={styleContainer.barraFaltanteStatusParcela}>
-                                <View style={[styleContainer.barraPreenchidaStatusParcela, {width: String(dadosMovimento.parcelas_pagas*100/dadosMovimento.parcelas_restantes) + '%'}]}/>
+                                <View style={[styleContainer.barraPreenchidaStatusParcela, {width: String(dadosMovimento.qtdParcelaPagas*100/dadosMovimento.quantidade_parcelas) + '%'}]}/>
                                 </View>
                             </View>
                         </View>
@@ -255,19 +258,20 @@ export default function VerMovimentoDetalhado() {
         </View>
         
         <View style={styleContainer.botaoPagar}>
-            <ButtonComponent
-            label="Marcar como Pago"
-            variant="green"
-            onPress={() => {marcarComoPago(dadosMovimento.id)}}
-            />
             {
-            dadosMovimento.parcelas_pagas && dadosMovimento.parcelas_pagas > 0?
+                dadosMovimento.status_movimentacao == "PG"?
                 <ButtonComponent
                 label="Retirar Pago"
                 variant="red"
                 onPress={() => {retirarPagamento(dadosMovimento.id)}}
                 />
-            :null}
+                :
+                <ButtonComponent
+                label="Marcar como Pago"
+                variant="green"
+                onPress={() => {marcarComoPago(dadosMovimento.id)}}
+                />
+            }
         </View>
 
         {upModal()}
@@ -289,17 +293,6 @@ export default function VerMovimentoDetalhado() {
         width: 40}}
             >
                 <BottomSheetView style={{paddingInline: 24,paddingBottom: 45, paddingTop: 20, gap: 35}}>
-                    {/* <Pressable style={styleContainer.btOpcoes} onPress={() => {
-                    marcarComoPago(dadosMovimento.id)
-                    }}>
-                        <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.greenSoft}]}>
-                            <Feather name="check-square" size={width * 0.05} color={colors.green} />
-                        </View>
-                        <Text style={[styleContainer.textoOpcoes, {color: colors.text}]}>
-                            Marcar como Pago
-                        </Text>
-                    </Pressable> */}
-
                     <Pressable style={styleContainer.btOpcoes} onPress={() => {
                         router.push({
                         pathname: '/(administrar_movimento)/administrarMovimento',
@@ -325,6 +318,8 @@ export default function VerMovimentoDetalhado() {
                         </Text>
                     </Pressable>
 
+                    {
+                    dadosMovimento.quantidade_parcelas > 0 || dadosMovimento.qtdParcelaPagas > 0?
                     <Pressable style={styleContainer.btOpcoes} onPress={() => {
                         router.push({
                         pathname: '/(administrar_movimento)/administrarMovimento',
@@ -349,6 +344,8 @@ export default function VerMovimentoDetalhado() {
                             Editar Todas as parcelas
                         </Text>
                     </Pressable>
+                    :null
+                    }
 
                     <Pressable style={styleContainer.btOpcoes} onPress={() => excluirMovimento(dadosMovimento.id)}>
                         <View style={[styleContainer.iconOpcoes, {backgroundColor: colors.redSoft}]}>
