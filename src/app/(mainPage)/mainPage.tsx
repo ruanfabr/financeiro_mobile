@@ -36,10 +36,6 @@ export default function MainPage() {
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
   const [dataAtual, setDataAtual] = useState<Date>(new Date())
 
-  // useCallback(() => {
-
-  // }, [dataAtual])
-
   useFocusEffect(
     useCallback(() => {
       async function listaMovimentacoes() {
@@ -63,12 +59,20 @@ export default function MainPage() {
                       LEFT JOIN movimentoParcelado mp on m.id_movimento_parcelado = mp.id
                       JOIN categorias c on m.categoria = c.id
                       JOIN icones i on c.icone = i.id
-                      --WHERE
-                  `);
+                      WHERE
+                      (
+                      DATE(COALESCE(m.data_limite_movimentacao, m.data_emitida), 'start of month') < DATE(?, 'start of month', '+1 month')
+                      and
+                      DATE(COALESCE(m.data_limite_movimentacao, m.data_emitida), 'start of month') > DATE(?, 'start of month', '-1 month')
+                      )
+                  `,
+                  dataAtual.toISOString(),
+                  dataAtual.toISOString()
+                );
         setDadosMovimentacoes(movimentacoes);
       }
       listaMovimentacoes();
-    }, [])
+    }, [dataAtual])
   );
 
   const valorTotalGanho = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
@@ -118,7 +122,6 @@ export default function MainPage() {
                   justifyContent: "center",
                 }}
               >
-                {/* <FontAwesome6 name="arrow-right" size={20} color={colors.purple} /> */}
                 <Text
                   style={[
                     styleContainer.textTitle,
@@ -149,7 +152,7 @@ export default function MainPage() {
 
                     <Text style={[styleContainer.textGanho, {alignSelf: 'flex-start'}]}>
                       R${" "}
-                      {valorTotalGanho}
+                      {valorTotalGanho.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                     </Text>
                   </View>
 
@@ -161,7 +164,7 @@ export default function MainPage() {
 
                     <Text style={[styleContainer.textGasto, {alignSelf: 'flex-start'}]}>
                       R${" "}
-                      {valorTotalGasto}
+                      {valorTotalGasto.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2})}
                     </Text>
                   </View>
 
@@ -178,7 +181,7 @@ export default function MainPage() {
                   fontSize: 22,
                   color: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.green:colors.red
                   }}>
-                  Dinheiro
+                  R$ {(valorTotalGanho - valorTotalGasto).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </Text>
               </View>
             </View>
@@ -216,7 +219,7 @@ export default function MainPage() {
                   ]}
                 >
                   R${" "}
-                  {valorTotalGasto}
+                  {valorTotalGanho.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </Text>
               )}
             </View>

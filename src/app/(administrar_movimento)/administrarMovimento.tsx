@@ -25,7 +25,8 @@ const movimentoGastoSchema = z.object({
   categoria: z.number(),
   parcela: z.number(),
   quantidadeParcelas: z.int().min(1, "quantidade inválida").nullable().optional(),
-  valor_parcela: z.number().nullable().optional()
+  valor_parcela: z.number().nullable().optional(),
+  cobrarMesSeguinte: z.number().optional()
 }).superRefine((data, err) => {
   const arrayCampos = ["quantidadeParcelas", "valor_parcela"] as const
   if (data.parcela == 1 && (data.quantidadeParcelas == null || data.valor_parcela == null)){
@@ -67,6 +68,7 @@ type Movimentacoes = {
     valor_total_fatura: number | null;
     id_bancoMovimentado: number | null;
     id_movimento_parcelado: number | null;
+    cobrarMesSeguinte: number;
 }
 
 type movimentoGastoFormData = z.infer<typeof movimentoGastoSchema>;
@@ -116,7 +118,8 @@ export default function GerandoGasto() {
       dataMovimentacao: String(new Date().toISOString().split('T')[0]),
       parcela: 0,
       adicionarDataLimite: 0,
-      recorrente: 0
+      recorrente: 0,
+      cobrarMesSeguinte: 0
     }
   });
 
@@ -153,7 +156,8 @@ export default function GerandoGasto() {
               m.id_bancoMovimentado,
               m.id_movimento_parcelado,
               mp.quantidade_parcelas,
-              mp.valor_total_fatura
+              mp.valor_total_fatura,
+              m.cobrado_mes_seguinte as cobrarMesSeguinte
           FROM movimentacoes m
           left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
           WHERE m.id = ?
@@ -173,7 +177,8 @@ export default function GerandoGasto() {
           valor_parcela: movimento?.valor ?? undefined,
           parcela: movimento?.quantidade_parcelas && movimento.quantidade_parcelas > 0? 1:0,
           quantidadeParcelas: movimento?.quantidade_parcelas ?? undefined,
-          banco: movimento?.id_bancoMovimentado ?? null
+          banco: movimento?.id_bancoMovimentado ?? null,
+          cobrarMesSeguinte: movimento?.cobrarMesSeguinte
         })
         setIdParcela(movimento?.id_movimento_parcelado ?? null)
         setQtdParcelaEdit(movimento?.quantidade_parcelas?? null)
@@ -228,11 +233,12 @@ export default function GerandoGasto() {
               recorrente,
               categoria,
               id_movimento_parcelado,
-              id_bancoMovimentado
+              id_bancoMovimentado,
+              cobrado_mes_seguinte
               )
               values
               (
-              ?,?,?,?,?,?,?,?,?,?
+              ?,?,?,?,?,?,?,?,?,?,?
               )
               `,
         data.tituloMovimentacao,
@@ -245,6 +251,7 @@ export default function GerandoGasto() {
         data.categoria,
         idParcela,
         data.banco?? null,
+        data.cobrarMesSeguinte??0
       )
     }
 
@@ -266,7 +273,7 @@ export default function GerandoGasto() {
             )
             const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
             for (let i = 0; i < data.quantidadeParcelas; i++){
-              const mesParcela = mes - 1 + i
+              const mesParcela = data.cobrarMesSeguinte == 1? mes + i:mes - 1 + i
               const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
               const diaParcela = Math.min(dia, ultimoDiaMes)
               const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
@@ -298,7 +305,9 @@ export default function GerandoGasto() {
           data_limite_movimentacao = ?,
           recorrente = ?,
           categoria = ?,
-          id_bancoMovimentado = ?
+          id_bancoMovimentado = ?,
+          cobrado_mes_seguinte = ?
+          
         WHERE id = ?
       `,
       data.tituloMovimentacao,
@@ -309,6 +318,7 @@ export default function GerandoGasto() {
       data.recorrente,
       data.categoria,
       data.banco?? null,
+      data.cobrarMesSeguinte??0,
       id
     )
     router.back()
@@ -332,7 +342,8 @@ export default function GerandoGasto() {
               m.id_bancoMovimentado,
               m.id_movimento_parcelado,
               mp.quantidade_parcelas,
-              mp.valor_total_fatura
+              mp.valor_total_fatura,
+              m.cobrado_mes_seguinte
           FROM movimentacoes m
           left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
           WHERE m.id_movimento_parcelado = ?
@@ -364,7 +375,7 @@ export default function GerandoGasto() {
       for (let i = 0; i < data.quantidadeParcelas; i++) {
         const item = parcelas[i]
         const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
-        const mesParcela = mes - 1 + i
+        const mesParcela = data.cobrarMesSeguinte == 1? mes + i : mes - 1 + i
         const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
         const diaParcela = Math.min(dia, ultimoDiaMes)
         const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
@@ -379,7 +390,8 @@ export default function GerandoGasto() {
               data_limite_movimentacao = ?,
               recorrente = ?,
               categoria = ?,
-              id_bancoMovimentado = ?
+              id_bancoMovimentado = ?,
+              cobrado_mes_seguinte = ?
             WHERE id = ?
             `,
     
@@ -391,6 +403,7 @@ export default function GerandoGasto() {
             data.recorrente,
             data.categoria,
             data.banco?? null,
+            data.cobrarMesSeguinte??0,
             item.id
           )
         }
@@ -407,11 +420,12 @@ export default function GerandoGasto() {
                     recorrente,
                     categoria,
                     id_movimento_parcelado,
-                    id_bancoMovimentado
+                    id_bancoMovimentado,
+                    cobrado_mes_seguinte
                     )
                     values
                     (
-                    ?,?,?,?,?,?,?,?,?,?
+                    ?,?,?,?,?,?,?,?,?,?,?
                     )
                     `,
               data.tituloMovimentacao,
@@ -424,6 +438,7 @@ export default function GerandoGasto() {
               data.categoria,
               idParcela,
               data.banco?? null,
+              data.cobrarMesSeguinte??0
             )
           }
 
@@ -525,7 +540,10 @@ export default function GerandoGasto() {
               name="recorrente"
               label="Recorrente"
               size={30}
-              onPress={() => setValue('parcela', 0)}
+              onPress={() => {
+                setValue('parcela', 0)
+                setValue('cobrarMesSeguinte', 0)
+              }}
               />
 
               
@@ -537,14 +555,23 @@ export default function GerandoGasto() {
               onPress={() => {
                 setValue('recorrente', 0)
                 setValue('quantidadeParcelas', 1)
+                setValue('cobrarMesSeguinte', 1)
               }}
               />
               </>
             }
 
+            
             {
-              watch("parcela") == 1 || (id && idParcela && modoEdit == "movimento")?
+              watch("parcela") == 1 && (id && idParcela && modoEdit == "todasParcelas") || (watch("parcela") == 1 && !idParcela)?
               <>
+              <InputCheckbox
+              control={control}
+              name="cobrarMesSeguinte"
+              label="Valor para o mês seguinte"
+              size={30}
+              />
+
               <InputText
               control={control}
               name="quantidadeParcelas"

@@ -6,7 +6,8 @@ App mobile de organização financeira pessoal: registrar ganhos e gastos, acomp
 
 ## Funcionalidades
 
-- [x] Lista de ganhos e gastos na tela principal
+- [x] Lista de ganhos e gastos na tela principal, com navegação entre os meses (cada parcela aparece no mês em que vence)
+- [x] Compra parcelada com opção de começar a cobrar no mês seguinte
 - [x] Cadastro de ganho e de gasto
 - [x] Tela de detalhe da movimentação
 - [x] Excluir movimentação
