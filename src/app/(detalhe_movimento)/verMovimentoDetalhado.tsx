@@ -25,9 +25,13 @@ type Movimentacoes = {
     status_movimentacao: string;
     tipo_movimentacao: number;
     nome_categoria: string | null ;
-    icone: string | null ;
     grupo_icone: string;
     import_icone: string;
+
+    data_limite_movimentacao: string | null;
+    data_ultimo_pagamento: string | null;
+    id_bancoMovimentado: number | null;
+    ativo: boolean | null;
 }
 
 type parcelaMovimentacao = {
@@ -39,6 +43,7 @@ type parcelaMovimentacao = {
 
 type localSearch = {
     id: string;
+    recorrenteParam: string;
 }
 
 export default function VerMovimentoDetalhado() {
@@ -59,7 +64,7 @@ export default function VerMovimentoDetalhado() {
     )
 
     const router = useRouter()
-    const { id } = useLocalSearchParams<localSearch>();
+    const { id, recorrenteParam } = useLocalSearchParams<localSearch>();
     const db = useSQLiteContext();
     const { width } = useWindowDimensions()
     const [dadosMovimento, setDadosMovimento] = useState<Movimentacoes | null>(null)
@@ -67,38 +72,61 @@ export default function VerMovimentoDetalhado() {
     useFocusEffect(
         useCallback(() => {
             async function verMovimento() {
-                const movimento = await db.getFirstAsync<Movimentacoes>(`
-                    SELECT
-                        m.id
-                        ,m.titulo
-                        ,m.valor
-                        ,m.descricao
-                        ,m.data_emitida
-                        ,m.categoria
-                        ,m.recorrente
-                        ,ifnull(mp.valor_total_fatura, 0) as valorTotalFatura
-                        ,ifnull(mp.quantidade_parcelas, 0) as quantidade_parcelas
-                        ,m.status_movimentacao
-                        ,m.tipo_movimentacao
-                        ,m.icone
-                        ,c.nome_categoria
-                        ,c.icone
-                        ,i.grupo_icone
-                        ,i.import_name as import_icone
-                        ,(
+                if (recorrenteParam == '1'){
+                    const movimento = await db.getFirstAsync<Movimentacoes>(`
                         SELECT
-                        count(*)
-                        FROM movimentacoes 
-                        where id_movimento_parcelado = m.id_movimento_parcelado
-                        and status_movimentacao = 'PG'
-                        ) as qtdParcelaPagas
-                    FROM movimentacoes m
-                    LEFT JOIN movimentoParcelado mp on m.id_movimento_parcelado = mp.id
-                    JOIN categorias c on m.categoria = c.id
-                    JOIN icones i on c.icone = i.id
-                    WHERE m.id = ?
-                    `, [id]);
-                setDadosMovimento(movimento);
+                            m.id
+                            ,m.titulo
+                            ,m.valor
+                            ,m.descricao
+                            ,m.data_emitida
+                            ,m.categoria
+                            ,m.status_movimentacao
+                            ,m.tipo_movimentacao
+                            ,c.nome_categoria
+                            ,c.icone
+                            ,i.grupo_icone
+                            ,i.import_name as import_icone
+                        FROM movimentacoes_recorrentes m
+                        JOIN categorias c on m.categoria = c.id
+                        JOIN icones i on c.icone = i.id
+                        WHERE m.id = ?
+                        `, [id]);
+                        setDadosMovimento(movimento);
+                }
+                
+                else{
+                    const movimento = await db.getFirstAsync<Movimentacoes>(`
+                        SELECT
+                            m.id
+                            ,m.titulo
+                            ,m.valor
+                            ,m.descricao
+                            ,m.data_emitida
+                            ,m.categoria
+                            ,ifnull(mp.valor_total_fatura, 0) as valorTotalFatura
+                            ,ifnull(mp.quantidade_parcelas, 0) as quantidade_parcelas
+                            ,m.status_movimentacao
+                            ,m.tipo_movimentacao
+                            ,c.nome_categoria
+                            ,c.icone
+                            ,i.grupo_icone
+                            ,i.import_name as import_icone
+                            ,(
+                            SELECT
+                            count(*)
+                            FROM movimentacoes 
+                            where id_movimento_parcelado = m.id_movimento_parcelado
+                            and status_movimentacao = 'PG'
+                            ) as qtdParcelaPagas
+                        FROM movimentacoes m
+                        LEFT JOIN movimentoParcelado mp on m.id_movimento_parcelado = mp.id
+                        JOIN categorias c on m.categoria = c.id
+                        JOIN icones i on c.icone = i.id
+                        WHERE m.id = ?
+                        `, [id]);
+                        setDadosMovimento(movimento);
+                }
             }
             verMovimento();
         }, [movimentoPago]) 
@@ -299,7 +327,8 @@ export default function VerMovimentoDetalhado() {
                         params: {
                             id: dadosMovimento.id,
                             tipoMovimentacaoURL: dadosMovimento.tipo_movimentacao == 1? "Ganho":"Gasto",
-                            modoEdit: 'movimento'
+                            modoEdit: 'movimento',
+                            recorrenteParam: recorrenteParam
                         }
                         })
                         sheetRef.current?.dismiss()
@@ -326,7 +355,7 @@ export default function VerMovimentoDetalhado() {
                         params: {
                             id: dadosMovimento.id,
                             tipoMovimentacaoURL: dadosMovimento.tipo_movimentacao == 1? "Ganho":"Gasto",
-                            modoEdit: 'todasParcelas'
+                            modoEdit: 'todasParcelas',
                         }
                         })
                         sheetRef.current?.dismiss()

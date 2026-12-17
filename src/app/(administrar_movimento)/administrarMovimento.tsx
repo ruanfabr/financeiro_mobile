@@ -77,6 +77,7 @@ type localSearch = {
   id?: string;
   tipoMovimentacaoURL: string;
   modoEdit: 'movimento' | 'todasParcelas';
+  recorrenteParam: string;
 }
 
 type categoriasType = {
@@ -94,7 +95,7 @@ type bancoType = {
 }
 
 export default function GerandoGasto() {
-  const { id, tipoMovimentacaoURL, modoEdit } = useLocalSearchParams<localSearch>();
+  const { id, tipoMovimentacaoURL, modoEdit, recorrenteParam } = useLocalSearchParams<localSearch>();
   const [categoriasLista, setCategoriasLista] = useState<categoriasType[]>([])
   const [bancosLista, setBancosLista] = useState<bancoType[]>([])
   const [idParcela, setIdParcela] = useState<number | null>(null)
@@ -141,28 +142,46 @@ export default function GerandoGasto() {
       if (!id) return
       async function verMovimentoGasto() {
         const movimento = await db.getFirstAsync<Movimentacoes>(
-          `
-          SELECT
-              m.id,
-              m.titulo,
-              m.valor,
-              m.descricao,
-              m.data_emitida,
-              m.data_limite_movimentacao,
-              m.categoria,
-              m.recorrente,
-              m.status_movimentacao,
-              m.tipo_movimentacao,
-              m.id_bancoMovimentado,
-              m.id_movimento_parcelado,
-              mp.quantidade_parcelas,
-              mp.valor_total_fatura,
-              m.cobrado_mes_seguinte as cobrarMesSeguinte
-          FROM movimentacoes m
-          left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
-          WHERE m.id = ?
-          `,
-          [id?? null]
+        recorrenteParam == "1"?
+        `
+        SELECT
+            m.id,
+            m.titulo,
+            m.valor,
+            m.descricao,
+            m.data_emitida,
+            m.data_limite_movimentacao,
+            m.categoria,
+            true as recorrente,
+            m.status_movimentacao,
+            m.tipo_movimentacao,
+            m.id_bancoMovimentado
+        FROM movimentacoes_recorrentes m
+        WHERE m.id = ?
+        `
+        :
+        `
+        SELECT
+            m.id,
+            m.titulo,
+            m.valor,
+            m.descricao,
+            m.data_emitida,
+            m.data_limite_movimentacao,
+            m.categoria,
+            false as recorrente,
+            m.status_movimentacao,
+            m.tipo_movimentacao,
+            m.id_bancoMovimentado,
+            m.id_movimento_parcelado,
+            mp.quantidade_parcelas,
+            mp.valor_total_fatura,
+            m.cobrado_mes_seguinte as cobrarMesSeguinte
+        FROM movimentacoes m
+        left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
+        WHERE m.id = ?
+        `,
+        [id?? null]
         );
         console.log(movimento)
         reset({
@@ -256,23 +275,24 @@ export default function GerandoGasto() {
         data.cobrarMesSeguinte??0
       )
       else{
+      try{
       await db.runAsync(
-        `
-              INSERT INTO movimentacoes_recorrentes (
-              titulo,
-              valor,
-              descricao,
-              data_emitida,
-              data_limite_movimentacao,
-              tipo_movimentacao,
-              categoria,
-              id_bancoMovimentado,
-              )
-              values
-              (
-              ?,?,?,?,?,?,?,?
-              )
-              `,
+          `
+          INSERT INTO movimentacoes_recorrentes (
+          titulo,
+          valor,
+          descricao,
+          data_emitida,
+          data_limite_movimentacao,
+          tipo_movimentacao,
+          categoria,
+          id_bancoMovimentado
+          )
+          values
+          (
+          ?,?,?,?,?,?,?,?
+          )
+        `,
         data.tituloMovimentacao,
         valorMovimentacao,
         data.descricaoMovimentacao ?? null,
@@ -282,6 +302,10 @@ export default function GerandoGasto() {
         data.categoria,
         data.banco?? null
       )
+      } catch(err) {
+        console.log(err)
+        throw new Error(`${err}`)
+      }
       }
     }
 
@@ -325,6 +349,46 @@ export default function GerandoGasto() {
 
   async function editarMovimentacaoUnica(data: movimentoGastoFormData) {
     if(id)
+    recorrenteParam == "1"?
+    
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `
+        UPDATE movimentacoes_recorrentes SET
+        ativo = false, data_ultimo_pagamento = DATE(?, 'start of month', '-1 month')
+        WHERE id = ?
+        `,
+        new Date().toISOString().split('T')[0],
+        id
+      )
+    await db.runAsync(
+        `
+        INSERT INTO movimentacoes_recorrentes (
+          titulo,
+          valor,
+          descricao,
+          data_emitida,
+          data_limite_movimentacao,
+          tipo_movimentacao,
+          categoria,
+          id_bancoMovimentado
+        )
+        values
+        (
+          ?,?,?,?,?,?,?,?
+        )
+      `,
+        data.tituloMovimentacao,
+        data.valorMovimentacao,
+        data.descricaoMovimentacao ?? null,
+        data.dataMovimentacao,
+        data.dataLimite ?? null,
+        tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+        data.categoria,
+        data.banco?? null
+    )
+    })
+    :
     await db.runAsync(
       `
       UPDATE movimentacoes SET
@@ -333,7 +397,6 @@ export default function GerandoGasto() {
           descricao = ?,
           data_emitida = ?,
           data_limite_movimentacao = ?,
-          recorrente = ?,
           categoria = ?,
           id_bancoMovimentado = ?,
           cobrado_mes_seguinte = ?
@@ -345,7 +408,6 @@ export default function GerandoGasto() {
       data.descricaoMovimentacao?? null,
       data.dataMovimentacao,
       data.adicionarDataLimite? data.dataLimite??null:null,
-      data.recorrente,
       data.categoria,
       data.banco?? null,
       data.cobrarMesSeguinte??0,

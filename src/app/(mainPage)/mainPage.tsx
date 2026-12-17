@@ -27,22 +27,13 @@ type Movimentacoes = {
   icone: string | null ;
   grupo_icone: string;
   import_icone: string;
-};
 
-type MovimentacoesRecorrentes = {
-  id: number;
-  titulo: string;
-  valor: number;
-  descricao: string;
-  data_emitida: string;
   data_limite_movimentacao: string | null;
   data_ultimo_pagamento: string | null;
-  categoria: number;
-  status_movimentacao: string;
-  tipo_movimentacao: number;
-  id_bancoMovimentado: number;
-  ativo: boolean;
-}
+  id_bancoMovimentado: number | null;
+  ativo: boolean | null;
+};
+
 
 export default function MainPage() {
   const { width } = useWindowDimensions()
@@ -61,7 +52,7 @@ export default function MainPage() {
                         ,m.valor 
                         ,m.descricao 
                         ,m.data_emitida
-                        ,m.recorrente
+                        ,false as recorrente
                         ,m.status_movimentacao
                         ,m.tipo_movimentacao
                         ,mp.valor_total_fatura
@@ -84,12 +75,38 @@ export default function MainPage() {
                   dataAtual.toISOString(),
                   dataAtual.toISOString()
                 );
-        const movimentacoesRecorrentes = await db.getAllAsync<MovimentacoesRecorrentes>(
+        const movimentacoesRecorrentes = await db.getAllAsync<Movimentacoes>(
           `
-          
-          `
+          SELECT
+            id
+            ,titulo
+            ,valor
+            ,descricao
+            ,data_emitida
+            ,data_limite_movimentacao
+            ,data_ultimo_pagamento
+            ,categoria
+            ,CASE WHEN DATE(data_ultimo_pagamento, 'start of month') <= DATE(?, 'start of month')
+              THEN 'PG'
+              ELSE 'P'
+            END as status_movimentacao
+            ,tipo_movimentacao
+            ,id_bancoMovimentado
+            ,ativo
+            ,true as recorrente
+          FROM movimentacoes_recorrentes
+          WHERE
+          (ativo = true and DATE(data_emitida, 'start of month') <= DATE(?, 'start of month'))
+          OR
+          (ativo = false and DATE(data_ultimo_pagamento, 'start of month') >= DATE(?, 'start of month'))
+          `,
+          dataAtual.toISOString(),
+          dataAtual.toISOString(),
+          dataAtual.toISOString()
         )
-        setDadosMovimentacoes(movimentacoesUnicas);
+
+        const todasMovimentacoes: Movimentacoes[] = [...movimentacoesUnicas, ...movimentacoesRecorrentes]
+        setDadosMovimentacoes(todasMovimentacoes);
       }
       listaMovimentacoes();
     }, [dataAtual])
@@ -251,7 +268,8 @@ export default function MainPage() {
                     <Pressable onPress={() => router.push({
                       pathname: '/(detalhe_movimento)/verMovimentoDetalhado',
                       params: {
-                              id: dado.id
+                              id: dado.id,
+                              recorrenteParam: dado.recorrente
                               }
                       })}
                       key={dado.id}>
