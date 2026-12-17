@@ -131,9 +131,15 @@ export default function MainPage() {
             tamanho={width * 0.06}
             />
           </Pressable>
-          <View>
-            <Text style={styleContainer.dataResumo}>{dataAtual.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
-          </View>
+          <Pressable
+          onPress={() => {
+            console.log('abrir selecionar ano e mês')
+          }}
+          >
+            <View>
+              <Text style={styleContainer.dataResumo}>{dataAtual.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
+            </View>
+          </Pressable>
           <Pressable style={styleContainer.setasMes}
           onPress={() => {setDataAtual(
               new Date(dataAtual.setMonth(dataAtual.getMonth() + 1))
