@@ -221,6 +221,8 @@ export default function GerandoGasto() {
 
   async function salvarMovimentacao(data: movimentoGastoFormData) {
     async function insertMovimentacoes(valorMovimentacao: number, data_limite: string | null = null, idParcela: number | null = null){
+
+      if (data.recorrente == 0)
       await db.runAsync(
         `
               INSERT INTO movimentacoes (
@@ -253,6 +255,34 @@ export default function GerandoGasto() {
         data.banco?? null,
         data.cobrarMesSeguinte??0
       )
+      else{
+      await db.runAsync(
+        `
+              INSERT INTO movimentacoes_recorrentes (
+              titulo,
+              valor,
+              descricao,
+              data_emitida,
+              data_limite_movimentacao,
+              tipo_movimentacao,
+              categoria,
+              id_bancoMovimentado,
+              )
+              values
+              (
+              ?,?,?,?,?,?,?,?
+              )
+              `,
+        data.tituloMovimentacao,
+        valorMovimentacao,
+        data.descricaoMovimentacao ?? null,
+        data.dataMovimentacao,
+        data_limite?? null,
+        tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+        data.categoria,
+        data.banco?? null
+      )
+      }
     }
 
     if (data.parcela == 1){

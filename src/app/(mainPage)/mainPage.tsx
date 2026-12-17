@@ -29,6 +29,21 @@ type Movimentacoes = {
   import_icone: string;
 };
 
+type MovimentacoesRecorrentes = {
+  id: number;
+  titulo: string;
+  valor: number;
+  descricao: string;
+  data_emitida: string;
+  data_limite_movimentacao: string | null;
+  data_ultimo_pagamento: string | null;
+  categoria: number;
+  status_movimentacao: string;
+  tipo_movimentacao: number;
+  id_bancoMovimentado: number;
+  ativo: boolean;
+}
+
 export default function MainPage() {
   const { width } = useWindowDimensions()
   const router = useRouter()
@@ -39,7 +54,7 @@ export default function MainPage() {
   useFocusEffect(
     useCallback(() => {
       async function listaMovimentacoes() {
-        const movimentacoes = await db.getAllAsync<Movimentacoes>(`
+        const movimentacoesUnicas = await db.getAllAsync<Movimentacoes>(`
                       SELECT
                         m.id
                         ,m.titulo 
@@ -69,7 +84,12 @@ export default function MainPage() {
                   dataAtual.toISOString(),
                   dataAtual.toISOString()
                 );
-        setDadosMovimentacoes(movimentacoes);
+        const movimentacoesRecorrentes = await db.getAllAsync<MovimentacoesRecorrentes>(
+          `
+          
+          `
+        )
+        setDadosMovimentacoes(movimentacoesUnicas);
       }
       listaMovimentacoes();
     }, [dataAtual])
@@ -171,15 +191,15 @@ export default function MainPage() {
                 </View>
               </View>
 
-              <View style={[styleContainer.containerResultadoValor, {backgroundColor: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.greenSoft:colors.redSoft}]}>
-                <Text style={{color: colors.text, fontFamily: fonts.bodyBold}}>
-                  Sobrou
+              <View style={[styleContainer.containerResultadoValor, {backgroundColor: valorTotalGanho - valorTotalGasto >= valorTotalGasto? colors.greenSoft:colors.redSoft}]}>
+                <Text style={{color: valorTotalGanho - valorTotalGasto >= valorTotalGasto? colors.green:colors.red, fontFamily: fonts.bodyBold, fontSize:20}}>
+                  {valorTotalGanho - valorTotalGasto >= valorTotalGasto? 'Sobrou':'Faltou'}
                 </Text>
 
                 <Text style={{
                   fontFamily: fonts.displayBold,
                   fontSize: 22,
-                  color: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.green:colors.red
+                  color: valorTotalGanho - valorTotalGasto >= valorTotalGasto? colors.green:colors.red
                   }}>
                   R$ {(valorTotalGanho - valorTotalGasto).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </Text>

@@ -16,7 +16,6 @@ export async function movimentacoes(db: SQLiteDatabase){
         ,tipo_movimentacao INTEGER NOT NULL /* 1 - ganho / 2 - gasto */
         ,id_movimento_parcelado INT
         ,id_bancoMovimentado INT
-        ,icone TEXT
         ,cobrado_mes_seguinte NUMBER not null default 0 /* 1 - sim / 0 - não */
         )
     `)
