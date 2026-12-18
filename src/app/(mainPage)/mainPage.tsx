@@ -8,6 +8,8 @@ import { ActionMovimentacao } from "../../components/ActionMovimentacao";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import { TrazerIcones } from "@/components/trazerIcones";
+import DateTimePicker from "@react-native-community/datetimepicker"
+
 
 type Movimentacoes = {
   id: number;
@@ -41,6 +43,8 @@ export default function MainPage() {
   const db = useSQLiteContext();
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
   const [dataAtual, setDataAtual] = useState<Date>(new Date())
+  const [mostrarPicker, setMostrarPicker] = useState(false)
+
 
   useFocusEffect(
     useCallback(() => {
@@ -118,6 +122,20 @@ export default function MainPage() {
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
         <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingInline:12, paddingBlock: 5, alignItems:'center'}}>
+          {
+            mostrarPicker &&
+          <DateTimePicker
+          value={dataAtual}
+          mode="date"
+          onDismiss={() => setMostrarPicker(false)}
+          onValueChange={(_evento, dataSelecionada) => {
+              setMostrarPicker(false)
+              if (dataSelecionada){
+                  setDataAtual(dataSelecionada)
+              }
+          }}
+          />
+          }
           <Pressable style={styleContainer.setasMes}
           onPress={() => {setDataAtual(
               new Date(dataAtual.setMonth(dataAtual.getMonth() - 1))
@@ -133,7 +151,7 @@ export default function MainPage() {
           </Pressable>
           <Pressable
           onPress={() => {
-            console.log('abrir selecionar ano e mês')
+            setMostrarPicker(true)
           }}
           >
             <View>
