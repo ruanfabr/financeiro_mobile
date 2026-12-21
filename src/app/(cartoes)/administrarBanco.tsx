@@ -1,7 +1,7 @@
 import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { ButtonComponent } from "@/components/input/Button";
 import { InputText } from "@/components/input/InputText";
-import { ModalUp } from "@/components/modalUp";
+import { ModalBottom } from "@/components/ModalBottom";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
@@ -218,7 +218,7 @@ export default function administrarbanco(){
             </View>
             </View>
 
-            <ModalUp
+            <ModalBottom
             sheetRef={sheetRef}
             snapPointValue={["38%", "38%"]}
             >
@@ -239,7 +239,7 @@ export default function administrarbanco(){
                     ))
                 }
                 </View>
-            </ModalUp>
+            </ModalBottom>
         </ScreenWrapper>
     )
 }

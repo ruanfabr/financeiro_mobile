@@ -3,7 +3,7 @@ import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Link, useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ActionMovimentacao } from "../../components/ActionMovimentacao";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
@@ -44,6 +44,7 @@ export default function MainPage() {
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
   const [dataAtual, setDataAtual] = useState<Date>(new Date())
   const [mostrarPicker, setMostrarPicker] = useState(false)
+  const [dataModal, setDataModal] = useState<Date>(new Date())
 
 
   useFocusEffect(
@@ -100,9 +101,13 @@ export default function MainPage() {
             ,true as recorrente
           FROM movimentacoes_recorrentes
           WHERE
-          (ativo = true and DATE(data_emitida, 'start of month') <= DATE(?, 'start of month'))
+          DATE(data_emitida, 'start of month') <= DATE(?, 'start of month')
+          AND
+          (
+          (ativo = true)
           OR
           (ativo = false and DATE(data_ultimo_pagamento, 'start of month') >= DATE(?, 'start of month'))
+          )
           `,
           dataAtual.toISOString(),
           dataAtual.toISOString(),
@@ -122,20 +127,6 @@ export default function MainPage() {
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
         <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingInline:12, paddingBlock: 5, alignItems:'center'}}>
-          {
-            mostrarPicker &&
-          <DateTimePicker
-          value={dataAtual}
-          mode="date"
-          onDismiss={() => setMostrarPicker(false)}
-          onValueChange={(_evento, dataSelecionada) => {
-              setMostrarPicker(false)
-              if (dataSelecionada){
-                  setDataAtual(dataSelecionada)
-              }
-          }}
-          />
-          }
           <Pressable style={styleContainer.setasMes}
           onPress={() => {setDataAtual(
               new Date(dataAtual.setMonth(dataAtual.getMonth() - 1))
@@ -149,6 +140,7 @@ export default function MainPage() {
             tamanho={width * 0.06}
             />
           </Pressable>
+
           <Pressable
           onPress={() => {
             setMostrarPicker(true)
@@ -158,6 +150,7 @@ export default function MainPage() {
               <Text style={styleContainer.dataResumo}>{dataAtual.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
             </View>
           </Pressable>
+          
           <Pressable style={styleContainer.setasMes}
           onPress={() => {setDataAtual(
               new Date(dataAtual.setMonth(dataAtual.getMonth() + 1))
@@ -171,6 +164,11 @@ export default function MainPage() {
             tamanho={width * 0.06}
             />
           </Pressable>
+
+          {
+            mostrarPicker &&
+            <ModalSelecionarMes/>
+          }
         </View>
 
         <View style={styleContainer.containerGeral}>
@@ -450,6 +448,122 @@ export default function MainPage() {
 
     </ScreenWrapper>
   );
+  
+  
+  function ModalSelecionarMes(){
+    const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+    const dataAtualFormat = dataAtual.toLocaleDateString('pt-BR', {month: 'short', year: 'numeric'})
+
+    const styleModal = StyleSheet.create({
+    backdropClick: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.background,
+      opacity: 0.9
+    },
+    containerConteudo: {
+      gap: 35
+    },
+    containerData: {
+      backgroundColor: colors.border,
+      marginInline: 20,
+      marginTop:25,
+      paddingInline: 35,
+      paddingBlock: 25,
+      borderRadius: 13,
+    },
+    textoAno: {
+      color: colors.text,
+      fontSize: 24,
+      fontFamily: fonts.displayBold
+    },
+
+    containerMes: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: 18
+    },
+
+    mesBt: {
+      width: '20%',
+      paddingBlock: 11,
+      borderRadius: 20,
+      alignItems: 'center'
+    },
+    mesTexto: {
+      color: colors.text,
+      fontFamily: fonts.displayBold,
+      fontSize: 16.5
+    }
+    })
+    
+    return(
+      <Modal
+      animationType="fade"
+      transparent={true}
+      visible={mostrarPicker}
+      onRequestClose={() => setMostrarPicker(false)}
+      >
+      <Pressable style={styleModal.backdropClick}
+      onPress={()=>setMostrarPicker(false)}/>
+
+      <View style={styleModal.containerData}>
+        <View style={styleModal.containerConteudo}>
+          <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
+            <Pressable
+            onPress={() => {
+              setDataModal(new Date(dataModal.setFullYear(dataModal.getFullYear() - 1)))
+              console.log(dataModal)
+            }}
+            >
+              <TrazerIcones
+              grupo_icone="FontAwesome6"
+              import_nome="arrow-left"
+              cor={colors.white}
+              tamanho={width * 0.06}
+              />
+            </Pressable>
+
+            <Text style={styleModal.textoAno}>
+              {dataModal.getFullYear()}
+            </Text>
+
+            <Pressable
+            onPress={() => {
+              setDataModal(new Date(dataModal.setFullYear(dataModal.getFullYear() + 1)))
+              console.log(dataModal)
+            }}
+            >
+              <TrazerIcones
+              grupo_icone="FontAwesome6"
+              import_nome="arrow-right"
+              cor={colors.white}
+              tamanho={width * 0.06}
+              />
+            </Pressable>
+          </View>
+
+          <View style={styleModal.containerMes}>
+            {
+              meses.map((item, indice) => (
+                <Pressable key={item}
+                onPress={() => {
+                  setDataAtual(new Date(dataModal.getFullYear(), indice))
+                  setMostrarPicker(false)
+                }}
+                style={[styleModal.mesBt, {backgroundColor: (dataAtualFormat.split('.')[0]).toLowerCase() == item.toLowerCase() && dataModal.getFullYear() == dataAtual.getFullYear()? colors.purple:null}]}>
+                  <Text style={styleModal.mesTexto}>
+                    {item}
+                  </Text>
+                </Pressable>
+              ))
+            }
+          </View>
+        </View>
+      </View>
+    </Modal>
+    )
+  }
 }
 
 const styleContainer = StyleSheet.create({
