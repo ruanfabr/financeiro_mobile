@@ -8,7 +8,6 @@ import { ActionMovimentacao } from "../../components/ActionMovimentacao";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import { TrazerIcones } from "@/components/trazerIcones";
-import DateTimePicker from "@react-native-community/datetimepicker"
 
 
 type Movimentacoes = {
@@ -44,7 +43,6 @@ export default function MainPage() {
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
   const [dataAtual, setDataAtual] = useState<Date>(new Date())
   const [mostrarPicker, setMostrarPicker] = useState(false)
-  const [dataModal, setDataModal] = useState<Date>(new Date())
 
 
   useFocusEffect(
@@ -83,23 +81,29 @@ export default function MainPage() {
         const movimentacoesRecorrentes = await db.getAllAsync<Movimentacoes>(
           `
           SELECT
-            id
-            ,titulo
-            ,valor
-            ,descricao
-            ,data_emitida
-            ,data_limite_movimentacao
-            ,data_ultimo_pagamento
-            ,categoria
-            ,CASE WHEN DATE(data_ultimo_pagamento, 'start of month') <= DATE(?, 'start of month')
+            m.id
+            ,m.titulo
+            ,m.valor
+            ,m.descricao
+            ,m.data_emitida
+            ,m.data_limite_movimentacao
+            ,m.data_ultimo_pagamento
+            ,m.categoria
+            ,CASE WHEN DATE(m.data_ultimo_pagamento, 'start of month') <= DATE(?, 'start of month')
               THEN 'PG'
               ELSE 'P'
             END as status_movimentacao
-            ,tipo_movimentacao
-            ,id_bancoMovimentado
-            ,ativo
+            ,m.tipo_movimentacao
+            ,m.id_bancoMovimentado
+            ,m.ativo
             ,true as recorrente
-          FROM movimentacoes_recorrentes
+            ,c.nome_categoria
+            ,c.icone
+            ,i.grupo_icone
+            ,i.import_name as import_icone
+          FROM movimentacoes_recorrentes m
+          JOIN categorias c on m.categoria = c.id
+          JOIN icones i on c.icone = i.id
           WHERE
           DATE(data_emitida, 'start of month') <= DATE(?, 'start of month')
           AND
@@ -285,6 +289,7 @@ export default function MainPage() {
 
             <View style={{ gap: 17, paddingBottom: 6 }}>
               {dadosMovimentacoes.map((dado) => {
+                console.log(dado)
                 if (dado.tipo_movimentacao == 1)
                   return (
                     <Pressable onPress={() => router.push({
@@ -453,6 +458,8 @@ export default function MainPage() {
   function ModalSelecionarMes(){
     const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
     const dataAtualFormat = dataAtual.toLocaleDateString('pt-BR', {month: 'short', year: 'numeric'})
+    const [dataModal, setDataModal] = useState<Date>(new Date())
+
 
     const styleModal = StyleSheet.create({
     backdropClick: {
@@ -513,7 +520,6 @@ export default function MainPage() {
             <Pressable
             onPress={() => {
               setDataModal(new Date(dataModal.setFullYear(dataModal.getFullYear() - 1)))
-              console.log(dataModal)
             }}
             >
               <TrazerIcones
@@ -531,7 +537,6 @@ export default function MainPage() {
             <Pressable
             onPress={() => {
               setDataModal(new Date(dataModal.setFullYear(dataModal.getFullYear() + 1)))
-              console.log(dataModal)
             }}
             >
               <TrazerIcones
