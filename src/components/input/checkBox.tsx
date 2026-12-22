@@ -1,9 +1,10 @@
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/typography";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { Controller, FieldValues, Control, Path } from "react-hook-form";
 import { View, Text, StyleSheet, Pressable } from "react-native";
+import { PressableProps } from "react-native-gesture-handler";
 
 
 interface propCheckBox <T extends FieldValues> {
@@ -11,9 +12,10 @@ interface propCheckBox <T extends FieldValues> {
     name: Path<T>;
     label: string;
     size?: number;
+    onPress?: () => void;
 }
 
-export function InputCheckbox <T extends FieldValues>({ control, name, label, size = 22 }: propCheckBox<T>){
+export function InputCheckbox <T extends FieldValues>({ control, name, label, size = 22, onPress }: propCheckBox<T>){
 
     return (
         <Controller
@@ -22,6 +24,7 @@ export function InputCheckbox <T extends FieldValues>({ control, name, label, si
         render={({ field: {onChange, onBlur, value}}) => (
         <Pressable style={styleContainer.linha} onPress={() => {
             onChange(value == 1? 0:1)
+            onPress?.()
             }}>
             <View
             style={[

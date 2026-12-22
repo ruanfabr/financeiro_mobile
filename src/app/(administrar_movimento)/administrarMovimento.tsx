@@ -1,34 +1,35 @@
+import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { ButtonComponent } from "@/components/input/Button";
-import { InputText } from "@/components/input/InputText";
+import { InputCheckbox } from "@/components/input/checkBox";
+import { InputDate } from "@/components/input/InputDate";
 import { InputSelect } from "@/components/input/InputSelect";
+import { InputText } from "@/components/input/InputText";
 import { ScreenWrapper } from "@/components/ScreenWrapper";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useSQLiteContext } from "expo-sqlite";
-import { useForm } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
-import z from "zod";
-import { HeaderVoltar } from "@/components/HeaderVoltar";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { InputDate } from "@/components/input/InputDate";
-import { InputCheckbox } from "@/components/input/checkBox";
-import { useCallback, useState } from "react";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { StyleSheet, View } from "react-native";
+import z from "zod";
 
 const movimentoGastoSchema = z.object({
   tituloMovimentacao: z.string().min(3, "Pelo menos 3 caracteres"),
   valorMovimentacao: z.number().min(0.01, "Valor inválido").nonnegative(),
   descricaoMovimentacao: z.string().nullish(),
   banco: z.number().nullish(),
-  // dataMovimentacao: z.date()
-  dataMovimentacao: z.string(), // PARA VIÉS DE TESTE, DESABILITAR DEPOIS
+  dataMovimentacao: z.string(),
+  adicionarDataLimite: z.number(),
+  dataLimite: z.string().nullish(),
   recorrente: z.number(),
   categoria: z.number(),
   parcela: z.number(),
-  parcelas_restantes: z.number().nullable().optional(),
-  parcelas_pagas: z.number().nullable().optional(),
-  valor_parcela: z.number().nullable().optional()
+  quantidadeParcelas: z.int().min(1, "quantidade inválida").nullable().optional(),
+  valor_parcela: z.number().nullable().optional(),
+  cobrarMesSeguinte: z.number().optional()
 }).superRefine((data, err) => {
-  const arrayCampos = ["parcelas_pagas", "parcelas_restantes", "valor_parcela"] as const
-  if (data.parcela == 1 && (data.parcelas_pagas == null || data.parcelas_restantes == null || data.valor_parcela == null)){
+  const arrayCampos = ["quantidadeParcelas", "valor_parcela"] as const
+  if (data.parcela == 1 && (data.quantidadeParcelas == null || data.valor_parcela == null)){
     arrayCampos.forEach((item) => {
       if (data[item] == undefined) {
           return err.addIssue({
@@ -39,6 +40,14 @@ const movimentoGastoSchema = z.object({
       }
     })
   }
+
+  if (data.adicionarDataLimite == 1 && !data.dataLimite) {
+    return err.addIssue({
+      code: "custom",
+      message: "Campo precisa ser preenchido",
+      path: ['dataLimite']
+    })
+  }
 });
 
 type Movimentacoes = {
@@ -47,15 +56,19 @@ type Movimentacoes = {
     valor: number;
     descricao: string | null;
     data_emitida: string;
+    data_limite_movimentacao: string | null;
+    adicionarDataLimite: number;
     categoria: number | null;
     recorrente: number;
     status_movimentacao: string;
     tipo_movimentacao: number;
     icone: string | null;
-    parcelas_restantes: number | null;
+    quantidade_parcelas: number | null;
     parcelas_pagas: number | null;
-    valor_parcela: number | null;
+    valor_total_fatura: number | null;
     id_bancoMovimentado: number | null;
+    id_movimento_parcelado: number | null;
+    cobrarMesSeguinte: number;
 }
 
 type movimentoGastoFormData = z.infer<typeof movimentoGastoSchema>;
@@ -63,6 +76,8 @@ type movimentoGastoFormData = z.infer<typeof movimentoGastoSchema>;
 type localSearch = {
   id?: string;
   tipoMovimentacaoURL: string;
+  modoEdit: 'movimento' | 'todasParcelas';
+  recorrenteParam: string;
 }
 
 type categoriasType = {
@@ -80,9 +95,11 @@ type bancoType = {
 }
 
 export default function GerandoGasto() {
-  const { id, tipoMovimentacaoURL } = useLocalSearchParams<localSearch>();
+  const { id, tipoMovimentacaoURL, modoEdit, recorrenteParam } = useLocalSearchParams<localSearch>();
   const [categoriasLista, setCategoriasLista] = useState<categoriasType[]>([])
   const [bancosLista, setBancosLista] = useState<bancoType[]>([])
+  const [idParcela, setIdParcela] = useState<number | null>(null)
+  const [qtdParcelaEdit, setQtdParcelaEdit] = useState<number | null>(null)
 
   const router = useRouter()
   const db = useSQLiteContext();
@@ -92,6 +109,7 @@ export default function GerandoGasto() {
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<movimentoGastoFormData>({
     resolver: zodResolver(movimentoGastoSchema),
@@ -100,10 +118,19 @@ export default function GerandoGasto() {
     defaultValues: {
       dataMovimentacao: String(new Date().toISOString().split('T')[0]),
       parcela: 0,
+      adicionarDataLimite: 0,
       recorrente: 0,
-      parcelas_pagas: 0
+      cobrarMesSeguinte: 0
     }
   });
+
+  function dataParaString(data: Date){
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    const dia = String(data.getDate()).padStart(2, "0");
+
+    return `${ano}-${mes}-${dia}`;
+  }
 
   function capitalize(str: string): string {
     if (!str) return '';
@@ -115,41 +142,65 @@ export default function GerandoGasto() {
       if (!id) return
       async function verMovimentoGasto() {
         const movimento = await db.getFirstAsync<Movimentacoes>(
-          `
-          SELECT
-              m.id,
-              m.titulo,
-              m.valor,
-              m.descricao,
-              m.data_emitida,
-              m.categoria,
-              m.recorrente,
-              m.status_movimentacao,
-              m.tipo_movimentacao,
-              m.id_bancoMovimentado,
-              mp.parcelas_restantes,
-              mp.parcelas_pagas,
-              mp.valor_parcela
-          FROM movimentacoes m
-          left join movimentoParcelado mp on m.id = mp.id_movimentacao
-          WHERE m.id = ?
-          `,
-          [id?? null]
+        recorrenteParam == "1"?
+        `
+        SELECT
+            m.id,
+            m.titulo,
+            m.valor,
+            m.descricao,
+            m.data_emitida,
+            m.data_limite_movimentacao,
+            m.categoria,
+            true as recorrente,
+            m.status_movimentacao,
+            m.tipo_movimentacao,
+            m.id_bancoMovimentado
+        FROM movimentacoes_recorrentes m
+        WHERE m.id = ?
+        `
+        :
+        `
+        SELECT
+            m.id,
+            m.titulo,
+            m.valor,
+            m.descricao,
+            m.data_emitida,
+            m.data_limite_movimentacao,
+            m.categoria,
+            false as recorrente,
+            m.status_movimentacao,
+            m.tipo_movimentacao,
+            m.id_bancoMovimentado,
+            m.id_movimento_parcelado,
+            mp.quantidade_parcelas,
+            mp.valor_total_fatura,
+            m.cobrado_mes_seguinte as cobrarMesSeguinte
+        FROM movimentacoes m
+        left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
+        WHERE m.id = ?
+        `,
+        [id?? null]
         );
         console.log(movimento)
         reset({
           tituloMovimentacao: movimento?.titulo,
           descricaoMovimentacao: movimento?.descricao,
           dataMovimentacao: movimento?.data_emitida,
+          adicionarDataLimite: movimento?.data_limite_movimentacao? 1:0,
+          dataLimite: movimento?.data_limite_movimentacao,
           categoria: movimento?.categoria ?? undefined,
           recorrente: movimento?.recorrente,
-          valorMovimentacao: movimento?.valor,
-          valor_parcela: movimento?.valor_parcela ?? undefined,
-          parcela: movimento?.parcelas_restantes && movimento.parcelas_restantes > 0? 1:0,
-          parcelas_restantes: movimento?.parcelas_restantes ?? undefined,
-          parcelas_pagas: movimento?.parcelas_pagas ?? undefined,
-          banco: movimento?.id_bancoMovimentado ?? null
+          valorMovimentacao: modoEdit == "todasParcelas"? movimento?.valor_total_fatura?? movimento?.valor:movimento?.valor,
+          valor_parcela: movimento?.valor ?? undefined,
+          parcela: movimento?.quantidade_parcelas && movimento.quantidade_parcelas > 0? 1:0,
+          quantidadeParcelas: movimento?.quantidade_parcelas ?? undefined,
+          banco: movimento?.id_bancoMovimentado ?? null,
+          cobrarMesSeguinte: movimento?.cobrarMesSeguinte
         })
+        setIdParcela(movimento?.id_movimento_parcelado ?? null)
+        setQtdParcelaEdit(movimento?.quantidade_parcelas?? null)
       }
       verMovimentoGasto()
     }, [])
@@ -188,122 +239,327 @@ export default function GerandoGasto() {
   )
 
   async function salvarMovimentacao(data: movimentoGastoFormData) {
-    await db.runAsync(
-      `
-            INSERT INTO movimentacoes (
-            titulo,
-            valor,
-            descricao,
-            data_emitida,
-            tipo_movimentacao,
-            recorrente,
-            categoria,
-            id_bancoMovimentado
-            )
-            values
-            (
-            ?,?,?,?,?,?,?,?
-            )
-            `,
-      data.tituloMovimentacao,
-      data.valorMovimentacao,
-      data.descricaoMovimentacao ?? null,
-      data.dataMovimentacao,
-      tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
-      data.recorrente,
-      data.categoria,
-      data.banco?? null,
-    )
-    .then(async (res) => {
-      console.log(data.parcela)
-      console.log('salva')
-      if (data.parcela == 1 && data.parcelas_restantes && data.parcelas_restantes > 0){
-        await db.runAsync(
+    async function insertMovimentacoes(valorMovimentacao: number, data_limite: string | null = null, idParcela: number | null = null){
+
+      if (data.recorrente == 0)
+      await db.runAsync(
+        `
+              INSERT INTO movimentacoes (
+              titulo,
+              valor,
+              descricao,
+              data_emitida,
+              data_limite_movimentacao,
+              tipo_movimentacao,
+              recorrente,
+              categoria,
+              id_movimento_parcelado,
+              id_bancoMovimentado,
+              cobrado_mes_seguinte
+              )
+              values
+              (
+              ?,?,?,?,?,?,?,?,?,?,?
+              )
+              `,
+        data.tituloMovimentacao,
+        valorMovimentacao,
+        data.descricaoMovimentacao ?? null,
+        data.dataMovimentacao,
+        data_limite?? null,
+        tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+        data.recorrente,
+        data.categoria,
+        idParcela,
+        data.banco?? null,
+        data.cobrarMesSeguinte??0
+      )
+      else{
+      try{
+      await db.runAsync(
           `
-          INSERT INTO movimentoParcelado (
-            id_movimentacao
-            ,valor_parcela
-            ,parcelas_pagas
-            ,parcelas_restantes
+          INSERT INTO movimentacoes_recorrentes (
+          titulo,
+          valor,
+          descricao,
+          data_emitida,
+          data_limite_movimentacao,
+          tipo_movimentacao,
+          categoria,
+          id_bancoMovimentado
           )
-            values
-          (?, ?, ?, ?)
-          `,
-          res.lastInsertRowId,
-          data.valor_parcela?? null,
-          data.parcelas_pagas?? null,
-          data.parcelas_restantes?? null
-        )
+          values
+          (
+          ?,?,?,?,?,?,?,?
+          )
+        `,
+        data.tituloMovimentacao,
+        valorMovimentacao,
+        data.descricaoMovimentacao ?? null,
+        data.dataMovimentacao,
+        data_limite?? null,
+        tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+        data.categoria,
+        data.banco?? null
+      )
+      } catch(err) {
+        console.log(err)
+        throw new Error(`${err}`)
       }
-      router.back()
-    })
-    .catch((err) => { console.log(err) })
+      }
+    }
+
+    if (data.parcela == 1){
+      try {
+        await db.withTransactionAsync(async () => {
+          if(data.quantidadeParcelas && data.quantidadeParcelas > 0 && data.valor_parcela){
+            const res = await db.runAsync(
+              `
+              INSERT INTO movimentoParcelado (
+                valor_total_fatura
+                ,quantidade_parcelas
+              )
+                values
+              (?, ?)
+              `,
+              data.valorMovimentacao?? null,
+              data.quantidadeParcelas,
+            )
+            const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
+            for (let i = 0; i < data.quantidadeParcelas; i++){
+              const mesParcela = data.cobrarMesSeguinte == 1? mes + i:mes - 1 + i
+              const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
+              const diaParcela = Math.min(dia, ultimoDiaMes)
+              const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
+              await insertMovimentacoes(data.valor_parcela, dataLimite, res.lastInsertRowId)
+            }
+          }})
+        router.back()
+      }
+      catch(err){
+        console.log(`Erro ao inserir parcelas: ${err}`)
+      }
+    }
+    else {
+      insertMovimentacoes(data.valorMovimentacao, data.adicionarDataLimite? data.dataLimite:null)
+      .then((res) => {router.back()})
+      .catch((err) => {console.log('erro ao salvar')})
+    }
   }
 
-  async function editarMovimentacao(data: movimentoGastoFormData) {
-    console.log('edit')
+  async function editarMovimentacaoUnica(data: movimentoGastoFormData) {
+    if(id)
+    recorrenteParam == "1"?
+    
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `
+        UPDATE movimentacoes_recorrentes SET
+        ativo = false, data_ultimo_pagamento = DATE(?, 'start of month', '-1 month')
+        WHERE id = ?
+        `,
+        new Date().toISOString().split('T')[0],
+        id
+      )
+    await db.runAsync(
+        `
+        INSERT INTO movimentacoes_recorrentes (
+          titulo,
+          valor,
+          descricao,
+          data_emitida,
+          data_limite_movimentacao,
+          tipo_movimentacao,
+          categoria,
+          id_bancoMovimentado
+        )
+        values
+        (
+          ?,?,?,?,?,?,?,?
+        )
+      `,
+        data.tituloMovimentacao,
+        data.valorMovimentacao,
+        data.descricaoMovimentacao ?? null,
+        data.dataMovimentacao,
+        data.dataLimite ?? null,
+        tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+        data.categoria,
+        data.banco?? null
+    )
+    })
+    :
     await db.runAsync(
       `
       UPDATE movimentacoes SET
-        titulo = ?,
-        valor = ?,
-        descricao = ?,
-        data_emitida = ?,
-        recorrente = ?,
-        categoria = ?,
-        id_bancoMovimentado = ?
-      WHERE id = ?
+          titulo = ?,
+          valor = ?,
+          descricao = ?,
+          data_emitida = ?,
+          data_limite_movimentacao = ?,
+          categoria = ?,
+          id_bancoMovimentado = ?,
+          cobrado_mes_seguinte = ?
+          
+        WHERE id = ?
       `,
       data.tituloMovimentacao,
       data.valorMovimentacao,
-      data.descricaoMovimentacao ?? null,
+      data.descricaoMovimentacao?? null,
       data.dataMovimentacao,
-      data.recorrente,
+      data.adicionarDataLimite? data.dataLimite??null:null,
       data.categoria,
       data.banco?? null,
-      id?? null
-    ).then(async () => {
-      console.log(data.parcela)
-      if (data.parcela == 1){
-        await db.runAsync(
-          `
-          INSERT INTO movimentoParcelado (
-            id_movimentacao
-            ,valor_parcela
-            ,parcelas_pagas
-            ,parcelas_restantes
-            )
-            values
-            (?, ?, ?, ?)
-            ON CONFLICT(id_movimentacao) DO UPDATE SET
-            parcelas_restantes = excluded.parcelas_restantes,
-            parcelas_pagas = excluded.parcelas_pagas,
-            valor_parcela = excluded.valor_parcela
-            `,
-            id?? null,
-            data.valor_parcela?? null,
-            data.parcelas_pagas?? null,
-            data.parcelas_restantes?? null
-          )
-        console.log('edit movimento parcelado')
-      }
-      else {
-        console.log('deletando movimento parcelado')
-        await db.runAsync(
-          `
-          DELETE from movimentoParcelado
-          where id_movimentacao = ?;
-          `,
-          id?? null
-        )
-      }
-      router.back()
-    })
-    .catch((err) => {
-      console.log('erro ao inserir parcelas: ', err)
-    })
+      data.cobrarMesSeguinte??0,
+      id
+    )
+    router.back()
   }
 
+  async function editarMovimentacaoParcela(data: movimentoGastoFormData) {
+    console.log('edit')
+        const parcelas = await db.getAllAsync<Movimentacoes>(
+        `
+          SELECT
+              m.id,
+              m.titulo,
+              m.valor,
+              m.descricao,
+              m.data_emitida,
+              m.data_limite_movimentacao,
+              m.categoria,
+              m.recorrente,
+              m.status_movimentacao,
+              m.tipo_movimentacao,
+              m.id_bancoMovimentado,
+              m.id_movimento_parcelado,
+              mp.quantidade_parcelas,
+              mp.valor_total_fatura,
+              m.cobrado_mes_seguinte
+          FROM movimentacoes m
+          left join movimentoParcelado mp on m.id_movimento_parcelado = mp.id
+          WHERE m.id_movimento_parcelado = ?
+          ORDER BY m.data_limite_movimentacao asc
+          `,
+          idParcela
+      )
+
+      await db.withTransactionAsync(async () => {
+        if (qtdParcelaEdit && data.quantidadeParcelas && qtdParcelaEdit > data.quantidadeParcelas){
+          await db.runAsync(
+            `
+            DELETE FROM movimentacoes
+            WHERE id in (
+            SELECT
+              id
+            FROM movimentacoes
+            WHERE id_movimento_parcelado = ?
+            ORDER BY data_limite_movimentacao desc
+            limit ?
+            )
+            `,
+            idParcela,
+            qtdParcelaEdit - data.quantidadeParcelas
+          )
+        }
+
+      if (data.quantidadeParcelas)
+      for (let i = 0; i < data.quantidadeParcelas; i++) {
+        const item = parcelas[i]
+        const [ano, mes, dia] = data.dataMovimentacao.split("-").map(Number)
+        const mesParcela = data.cobrarMesSeguinte == 1? mes + i : mes - 1 + i
+        const ultimoDiaMes = new Date(ano, mesParcela + 1, 0).getDate()
+        const diaParcela = Math.min(dia, ultimoDiaMes)
+        const dataLimite = dataParaString(new Date(ano, mesParcela, diaParcela))
+        if (item){
+          await db.runAsync(
+            `
+            UPDATE movimentacoes SET
+              titulo = ?,
+              valor = ?,
+              descricao = ?,
+              data_emitida = ?,
+              data_limite_movimentacao = ?,
+              recorrente = ?,
+              categoria = ?,
+              id_bancoMovimentado = ?,
+              cobrado_mes_seguinte = ?
+            WHERE id = ?
+            `,
+    
+            data.tituloMovimentacao,
+            data.parcela == 1? data.valor_parcela??null:data.valorMovimentacao,
+            data.descricaoMovimentacao ?? null,
+            data.dataMovimentacao,
+            dataLimite,
+            data.recorrente,
+            data.categoria,
+            data.banco?? null,
+            data.cobrarMesSeguinte??0,
+            item.id
+          )
+        }
+        else {
+            await db.runAsync(
+              `
+                    INSERT INTO movimentacoes (
+                    titulo,
+                    valor,
+                    descricao,
+                    data_emitida,
+                    data_limite_movimentacao,
+                    tipo_movimentacao,
+                    recorrente,
+                    categoria,
+                    id_movimento_parcelado,
+                    id_bancoMovimentado,
+                    cobrado_mes_seguinte
+                    )
+                    values
+                    (
+                    ?,?,?,?,?,?,?,?,?,?,?
+                    )
+                    `,
+              data.tituloMovimentacao,
+              data.valor_parcela?? data.valorMovimentacao,
+              data.descricaoMovimentacao ?? null,
+              data.dataMovimentacao,
+              dataLimite,
+              tipoMovimentacaoURL.toLowerCase() == "ganho"? 1:2,
+              data.recorrente,
+              data.categoria,
+              idParcela,
+              data.banco?? null,
+              data.cobrarMesSeguinte??0
+            )
+          }
+
+        }
+        await db.runAsync(
+          `
+          UPDATE movimentoParcelado
+          set valor_total_fatura = ? , quantidade_parcelas = ?
+          where id = ?
+          `,
+          data.valorMovimentacao,
+          data.quantidadeParcelas?? null,
+          idParcela
+        )
+      })
+        router.back()
+  }
+
+
+  useEffect(() => {
+    const valorMovimento = watch('valorMovimentacao')
+    const qtdParcela = watch('quantidadeParcelas')
+    console.log(valorMovimento)
+    console.log(qtdParcela)
+    if (valorMovimento && qtdParcela){
+      setValue('valor_parcela', valorMovimento / qtdParcela)
+    }
+  }, [watch('quantidadeParcelas'), watch('valorMovimentacao')])
+  // -------------------------------------------- //
   return (
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
@@ -332,39 +588,93 @@ export default function GerandoGasto() {
             <InputText
               control={control}
               name="valorMovimentacao"
-              label="Valor Total"
+              label={id && idParcela && modoEdit == "movimento"? "Valor da Parcela" : "Valor Total"}
               clearErrors={clearErrors}
               keyboardType="numeric"
               type="real"
-              placeholder="Valor"
+              placeholder={id && idParcela && modoEdit == "movimento"? "Valor da Parcela" : "Valor Total"}
               error={errors.valorMovimentacao?.message}
             />
 
             <InputDate
               control={control}
               name="dataMovimentacao"
-              label="Data efetuada"
+              label="Data Efetuada"
               clearErrors={clearErrors}
               error={errors.dataMovimentacao?.message}
             />
 
             <InputCheckbox
-            control={control}
-            name="recorrente"
-            label="Recorrente"
-            size={30}
-            />
-
-            <InputCheckbox
-            control={control}
-            name="parcela"
-            label="parcela"
-            size={30}
+              control={control}
+              name="adicionarDataLimite"
+              label="Adicionar Data Limite"
+              size={30}
             />
 
             {
-              watch("parcela") == 1?
+              watch('adicionarDataLimite') == 1?
+            <InputDate
+              control={control}
+              name="dataLimite"
+              label="Data Limite"
+              clearErrors={clearErrors}
+              error={errors.dataLimite?.message}
+            />
+            : null
+            }
+
+            {
+              id && idParcela && modoEdit == "movimento"?
+              null:
               <>
+              <InputCheckbox
+              control={control}
+              name="recorrente"
+              label="Recorrente"
+              size={30}
+              onPress={() => {
+                setValue('parcela', 0)
+                setValue('cobrarMesSeguinte', 0)
+              }}
+              />
+
+              
+              <InputCheckbox
+              control={control}
+              name="parcela"
+              label="parcela"
+              size={30}
+              onPress={() => {
+                setValue('recorrente', 0)
+                setValue('quantidadeParcelas', 1)
+                setValue('cobrarMesSeguinte', 1)
+              }}
+              />
+              </>
+            }
+
+            
+            {
+              watch("parcela") == 1 && (id && idParcela && modoEdit == "todasParcelas") || (watch("parcela") == 1 && !idParcela)?
+              <>
+              <InputCheckbox
+              control={control}
+              name="cobrarMesSeguinte"
+              label="Valor para o mês seguinte"
+              size={30}
+              />
+
+              <InputText
+              control={control}
+              name="quantidadeParcelas"
+              label="Quantidade de parcelas"
+              placeholder="Parcelas Restantes"
+              type="number"
+              // editable={modoEdit === 'todasParcelas'?}
+              clearErrors={clearErrors}
+              error={errors.quantidadeParcelas?.message}
+              />
+
               <InputText
               control={control}
               name="valor_parcela"
@@ -373,26 +683,6 @@ export default function GerandoGasto() {
               type="real"
               clearErrors={clearErrors}
               error={errors.valor_parcela?.message}
-              />
-
-              <InputText
-              control={control}
-              name="parcelas_pagas"
-              label="Número de Parcelas Pagas"
-              placeholder="Parcelas Pagas"
-              type="number"
-              clearErrors={clearErrors}
-              error={errors.parcelas_pagas?.message}
-              />
-
-              <InputText
-              control={control}
-              name="parcelas_restantes"
-              label="Número de Parcelas Restantes"
-              placeholder="Parcelas Restantes"
-              type="number"
-              clearErrors={clearErrors}
-              error={errors.parcelas_restantes?.message}
               />
               </>
               : null
@@ -415,7 +705,7 @@ export default function GerandoGasto() {
             titulo="Banco Movimentado"
             opcoes={bancosLista? bancosLista.map((item) => ({label:item.nomeCartao, value:item.id})):[]}
             clearErrors={clearErrors}
-            error={errors.categoria?.message}
+            error={errors.banco?.message}
             />
           </View>
 
@@ -425,7 +715,7 @@ export default function GerandoGasto() {
         <ButtonComponent
           label={!id? "Salvar":"Editar"}
           variant={tipoMovimentacaoURL.toLowerCase() == "ganho"? "green":"red"}
-          onPress={() => !id? handleSubmit(salvarMovimentacao, (err) => console.log(err))():handleSubmit(editarMovimentacao, (err) => console.log(err))()}
+          onPress={() => !id? handleSubmit(salvarMovimentacao, (err) => console.log(err))():modoEdit == "movimento"? handleSubmit(editarMovimentacaoUnica, (err) => console.log(err))() : handleSubmit(editarMovimentacaoParcela, (err) => console.log(err))()}
         />
       </View>
     </ScreenWrapper>

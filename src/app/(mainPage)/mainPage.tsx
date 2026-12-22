@@ -3,11 +3,12 @@ import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { Link, useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ActionMovimentacao } from "../../components/ActionMovimentacao";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import { TrazerIcones } from "@/components/trazerIcones";
+
 
 type Movimentacoes = {
   id: number;
@@ -27,52 +28,152 @@ type Movimentacoes = {
   icone: string | null ;
   grupo_icone: string;
   import_icone: string;
+
+  data_limite_movimentacao: string | null;
+  data_ultimo_pagamento: string | null;
+  id_bancoMovimentado: number | null;
+  ativo: boolean | null;
 };
+
 
 export default function MainPage() {
   const { width } = useWindowDimensions()
   const router = useRouter()
   const db = useSQLiteContext();
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
+  const [dataAtual, setDataAtual] = useState<Date>(new Date())
+  const [mostrarPicker, setMostrarPicker] = useState(false)
+
 
   useFocusEffect(
     useCallback(() => {
       async function listaMovimentacoes() {
-        const movimentacoes = await db.getAllAsync<Movimentacoes>(`
+        const movimentacoesUnicas = await db.getAllAsync<Movimentacoes>(`
                       SELECT
                         m.id
                         ,m.titulo 
                         ,m.valor 
                         ,m.descricao 
                         ,m.data_emitida
-                        ,m.recorrente
+                        ,false as recorrente
                         ,m.status_movimentacao
                         ,m.tipo_movimentacao
-                        ,mp.valor_parcela
-                        ,mp.parcelas_pagas
-                        ,mp.parcelas_restantes
+                        ,mp.valor_total_fatura
+                        ,mp.quantidade_parcelas
                         ,c.nome_categoria
                         ,c.icone
                         ,i.grupo_icone
                         ,i.import_name as import_icone
                       FROM movimentacoes m
-                      LEFT JOIN movimentoParcelado mp on m.id = mp.id_movimentacao
+                      LEFT JOIN movimentoParcelado mp on m.id_movimento_parcelado = mp.id
                       JOIN categorias c on m.categoria = c.id
                       JOIN icones i on c.icone = i.id
-                  `);
-        setDadosMovimentacoes(movimentacoes);
+                      WHERE
+                      (
+                      DATE(COALESCE(m.data_limite_movimentacao, m.data_emitida), 'start of month') < DATE(?, 'start of month', '+1 month')
+                      and
+                      DATE(COALESCE(m.data_limite_movimentacao, m.data_emitida), 'start of month') > DATE(?, 'start of month', '-1 month')
+                      )
+                  `,
+                  dataAtual.toISOString(),
+                  dataAtual.toISOString()
+                );
+        const movimentacoesRecorrentes = await db.getAllAsync<Movimentacoes>(
+          `
+          SELECT
+            m.id
+            ,m.titulo
+            ,m.valor
+            ,m.descricao
+            ,m.data_emitida
+            ,m.data_limite_movimentacao
+            ,m.data_ultimo_pagamento
+            ,m.categoria
+            ,CASE WHEN DATE(m.data_ultimo_pagamento, 'start of month') <= DATE(?, 'start of month')
+              THEN 'PG'
+              ELSE 'P'
+            END as status_movimentacao
+            ,m.tipo_movimentacao
+            ,m.id_bancoMovimentado
+            ,m.ativo
+            ,true as recorrente
+            ,c.nome_categoria
+            ,c.icone
+            ,i.grupo_icone
+            ,i.import_name as import_icone
+          FROM movimentacoes_recorrentes m
+          JOIN categorias c on m.categoria = c.id
+          JOIN icones i on c.icone = i.id
+          WHERE
+          DATE(data_emitida, 'start of month') <= DATE(?, 'start of month')
+          AND
+          (
+          (ativo = true)
+          OR
+          (ativo = false and DATE(data_ultimo_pagamento, 'start of month') >= DATE(?, 'start of month'))
+          )
+          `,
+          dataAtual.toISOString(),
+          dataAtual.toISOString(),
+          dataAtual.toISOString()
+        )
+
+        const todasMovimentacoes: Movimentacoes[] = [...movimentacoesUnicas, ...movimentacoesRecorrentes]
+        setDadosMovimentacoes(todasMovimentacoes);
       }
       listaMovimentacoes();
-    }, [])
+    }, [dataAtual])
   );
 
   const valorTotalGanho = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
   const valorTotalGasto = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 2).reduce((a, item) => a + item.valor, 0)
   return (
+    <>
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
-        <View>
-          <Text style={styleContainer.dataResumo}>{new Date().toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
+        <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingInline:12, paddingBlock: 5, alignItems:'center'}}>
+          <Pressable style={styleContainer.setasMes}
+          onPress={() => {setDataAtual(
+              new Date(dataAtual.setMonth(dataAtual.getMonth() - 1))
+            )
+          }}
+          >
+            <TrazerIcones
+            grupo_icone="FontAwesome6"
+            import_nome="arrow-left"
+            cor={colors.white}
+            tamanho={width * 0.06}
+            />
+          </Pressable>
+
+          <Pressable
+          onPress={() => {
+            setMostrarPicker(true)
+          }}
+          >
+            <View>
+              <Text style={styleContainer.dataResumo}>{dataAtual.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}).replace(/\sde\s/g, ' ')}</Text>
+            </View>
+          </Pressable>
+          
+          <Pressable style={styleContainer.setasMes}
+          onPress={() => {setDataAtual(
+              new Date(dataAtual.setMonth(dataAtual.getMonth() + 1))
+            )
+          }}
+          >
+            <TrazerIcones
+            grupo_icone="FontAwesome6"
+            import_nome="arrow-right"
+            cor={colors.white}
+            tamanho={width * 0.06}
+            />
+          </Pressable>
+
+          {
+            mostrarPicker &&
+            <ModalSelecionarMes/>
+          }
         </View>
 
         <View style={styleContainer.containerGeral}>
@@ -85,7 +186,6 @@ export default function MainPage() {
                   justifyContent: "center",
                 }}
               >
-                {/* <FontAwesome6 name="arrow-right" size={20} color={colors.purple} /> */}
                 <Text
                   style={[
                     styleContainer.textTitle,
@@ -116,7 +216,7 @@ export default function MainPage() {
 
                     <Text style={[styleContainer.textGanho, {alignSelf: 'flex-start'}]}>
                       R${" "}
-                      {valorTotalGanho}
+                      {valorTotalGanho.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                     </Text>
                   </View>
 
@@ -128,24 +228,24 @@ export default function MainPage() {
 
                     <Text style={[styleContainer.textGasto, {alignSelf: 'flex-start'}]}>
                       R${" "}
-                      {valorTotalGasto}
+                      {valorTotalGasto.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2})}
                     </Text>
                   </View>
 
                 </View>
               </View>
 
-              <View style={[styleContainer.containerResultadoValor, {backgroundColor: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.greenSoft:colors.redSoft}]}>
-                <Text style={{color: colors.text, fontFamily: fonts.bodyBold}}>
-                  Sobrou
+              <View style={[styleContainer.containerResultadoValor, {backgroundColor: valorTotalGanho - valorTotalGasto >= valorTotalGasto? colors.greenSoft:colors.redSoft}]}>
+                <Text style={{color: valorTotalGanho - valorTotalGasto >= valorTotalGasto? colors.green:colors.red, fontFamily: fonts.bodyBold, fontSize:20}}>
+                  {valorTotalGanho - valorTotalGasto >= valorTotalGasto? 'Sobrou':'Faltou'}
                 </Text>
 
                 <Text style={{
                   fontFamily: fonts.displayBold,
                   fontSize: 22,
-                  color: valorTotalGanho - valorTotalGasto >= valorTotalGanho? colors.green:colors.red
+                  color: valorTotalGanho - valorTotalGasto >= valorTotalGasto? colors.green:colors.red
                   }}>
-                  Dinheiro
+                  R$ {(valorTotalGanho - valorTotalGasto).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </Text>
               </View>
             </View>
@@ -183,19 +283,21 @@ export default function MainPage() {
                   ]}
                 >
                   R${" "}
-                  {valorTotalGasto}
+                  {valorTotalGanho.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </Text>
               )}
             </View>
 
             <View style={{ gap: 17, paddingBottom: 6 }}>
               {dadosMovimentacoes.map((dado) => {
+                console.log(dado)
                 if (dado.tipo_movimentacao == 1)
                   return (
                     <Pressable onPress={() => router.push({
                       pathname: '/(detalhe_movimento)/verMovimentoDetalhado',
                       params: {
-                              id: dado.id
+                              id: dado.id,
+                              recorrenteParam: dado.recorrente
                               }
                       })}
                       key={dado.id}>
@@ -348,13 +450,135 @@ export default function MainPage() {
           </View>
         </View>
       </View>
-      <ActionMovimentacao />
 
     </ScreenWrapper>
+    <ActionMovimentacao />
+    </>
   );
+  
+  
+  function ModalSelecionarMes(){
+    const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+    const dataAtualFormat = dataAtual.toLocaleDateString('pt-BR', {month: 'short', year: 'numeric'})
+    const [dataModal, setDataModal] = useState<Date>(new Date())
+
+
+    const styleModal = StyleSheet.create({
+    backdropClick: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.background,
+      opacity: 0.9
+    },
+    containerConteudo: {
+      gap: 35
+    },
+    containerData: {
+      backgroundColor: colors.border,
+      marginInline: 20,
+      marginTop:25,
+      paddingInline: 35,
+      paddingBlock: 25,
+      borderRadius: 13,
+    },
+    textoAno: {
+      color: colors.text,
+      fontSize: 24,
+      fontFamily: fonts.displayBold
+    },
+
+    containerMes: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: 18
+    },
+
+    mesBt: {
+      width: '20%',
+      paddingBlock: 11,
+      borderRadius: 20,
+      alignItems: 'center'
+    },
+    mesTexto: {
+      color: colors.text,
+      fontFamily: fonts.displayBold,
+      fontSize: 16.5
+    }
+    })
+    
+    return(
+      <Modal
+      animationType="fade"
+      transparent={true}
+      visible={mostrarPicker}
+      onRequestClose={() => setMostrarPicker(false)}
+      >
+      <Pressable style={styleModal.backdropClick}
+      onPress={()=>setMostrarPicker(false)}/>
+
+      <View style={styleModal.containerData}>
+        <View style={styleModal.containerConteudo}>
+          <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
+            <Pressable
+            onPress={() => {
+              setDataModal(new Date(dataModal.setFullYear(dataModal.getFullYear() - 1)))
+            }}
+            >
+              <TrazerIcones
+              grupo_icone="FontAwesome6"
+              import_nome="arrow-left"
+              cor={colors.white}
+              tamanho={width * 0.06}
+              />
+            </Pressable>
+
+            <Text style={styleModal.textoAno}>
+              {dataModal.getFullYear()}
+            </Text>
+
+            <Pressable
+            onPress={() => {
+              setDataModal(new Date(dataModal.setFullYear(dataModal.getFullYear() + 1)))
+            }}
+            >
+              <TrazerIcones
+              grupo_icone="FontAwesome6"
+              import_nome="arrow-right"
+              cor={colors.white}
+              tamanho={width * 0.06}
+              />
+            </Pressable>
+          </View>
+
+          <View style={styleModal.containerMes}>
+            {
+              meses.map((item, indice) => (
+                <Pressable key={item}
+                onPress={() => {
+                  setDataAtual(new Date(dataModal.getFullYear(), indice))
+                  setMostrarPicker(false)
+                }}
+                style={[styleModal.mesBt, {backgroundColor: (dataAtualFormat.split('.')[0]).toLowerCase() == item.toLowerCase() && dataModal.getFullYear() == dataAtual.getFullYear()? colors.purple:null}]}>
+                  <Text style={styleModal.mesTexto}>
+                    {item}
+                  </Text>
+                </Pressable>
+              ))
+            }
+          </View>
+        </View>
+      </View>
+    </Modal>
+    )
+  }
 }
 
 const styleContainer = StyleSheet.create({
+  setasMes: {
+    padding: 10,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: 12
+  },
   containerDescResultado: {
     alignContent: 'flex-start',
     flex: 1,

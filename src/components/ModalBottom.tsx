@@ -1,9 +1,9 @@
 import { colors } from "@/theme/colors"
 import { BottomSheetBackdrop, BottomSheetBackdropProps, BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet"
-import React, { useCallback, useMemo, useRef } from "react"
+import React, { useCallback, useMemo } from "react"
 
 
-export function ModalUp({ sheetRef, snapPointValue, children }: { sheetRef: React.RefObject<BottomSheetModal | null>, snapPointValue?: string[] | null, children: React.ReactNode }){
+export function ModalBottom({ sheetRef, snapPointValue, children }: { sheetRef: React.RefObject<BottomSheetModal | null>, snapPointValue?: string[] | null, children: React.ReactNode }){
 
     const snapPointsBackDrop = useMemo(() => snapPointValue??["30%", "80%"], [])
     const renderBackdrop = useCallback(
