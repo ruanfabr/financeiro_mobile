@@ -128,6 +128,7 @@ export default function MainPage() {
   const valorTotalGanho = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
   const valorTotalGasto = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 2).reduce((a, item) => a + item.valor, 0)
   return (
+    <>
     <ScreenWrapper>
       <View style={{ flex: 1, paddingInline: 15, paddingBlock: 15 }}>
         <View style={{flexDirection: 'row', justifyContent: 'space-between', paddingInline:12, paddingBlock: 5, alignItems:'center'}}>
@@ -449,9 +450,10 @@ export default function MainPage() {
           </View>
         </View>
       </View>
-      <ActionMovimentacao />
 
     </ScreenWrapper>
+    <ActionMovimentacao />
+    </>
   );
   
   
