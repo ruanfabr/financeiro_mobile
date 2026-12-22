@@ -29,6 +29,7 @@ Desenvolvo no Linux, testo em Android. Para rodar: `npx expo start --tunnel`.
 
 Estou aprendendo. Quando eu trouxer um problema ou dúvida de código:
 
+- Não baixe nenhuma lib sem permissão
 - Não entregue a solução pronta de cara. Primeiro me ajude a entender o que está acontecendo e por quê.
 - Me guie com perguntas e pistas, e deixe eu tentar escrever o código.
 - Se eu travar, aumente a ajuda aos poucos: pista → explicação do conceito → trecho parcial → solução completa.

@@ -8,6 +8,7 @@ import { ActionMovimentacao } from "../../components/ActionMovimentacao";
 import { fonts } from "@/theme/typography";
 import { colors } from "@/theme/colors";
 import { TrazerIcones } from "@/components/trazerIcones";
+import { PieAutoFocusChart } from "@/components/charts/PieAutoFocus";
 
 
 type Movimentacoes = {
@@ -35,6 +36,12 @@ type Movimentacoes = {
   ativo: boolean | null;
 };
 
+type ListaValoresType = {
+    value: number;
+    color: string;
+    gradientCenterColor: string;
+    focused: boolean
+}
 
 export default function MainPage() {
   const { width } = useWindowDimensions()
@@ -43,7 +50,9 @@ export default function MainPage() {
   const [dadosMovimentacoes, setDadosMovimentacoes] = useState<Movimentacoes[]>([]);
   const [dataAtual, setDataAtual] = useState<Date>(new Date())
   const [mostrarPicker, setMostrarPicker] = useState(false)
-
+  const [listaValoresChart, setListaValoresChart] = useState<ListaValoresType[]>([])
+  const [valorTotalGanho, setValorTotalGanho] = useState<number>(0)
+  const [valorTotalGasto, setValorTotalGasto] = useState<number>(0)
 
   useFocusEffect(
     useCallback(() => {
@@ -120,13 +129,32 @@ export default function MainPage() {
 
         const todasMovimentacoes: Movimentacoes[] = [...movimentacoesUnicas, ...movimentacoesRecorrentes]
         setDadosMovimentacoes(todasMovimentacoes);
+
+        const valorGanhos = todasMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
+        const valorGastos = todasMovimentacoes.filter((item) => item.tipo_movimentacao === 2).reduce((a, item) => a + item.valor, 0)
+        
+        const chartValores: ListaValoresType[] = [{
+          value:  Number((valorGanhos / (valorGanhos + valorGastos) * 100).toFixed(1)),
+          color: colors.green,
+          gradientCenterColor: colors.green,
+          focused: true
+        },
+        {
+          value: Number((valorGastos / (valorGanhos + valorGastos) * 100).toFixed(1)),
+          color: colors.red,
+          gradientCenterColor: colors.red,
+          focused: false
+        }
+        ]
+
+        setValorTotalGanho(valorGanhos)
+        setValorTotalGasto(valorGastos)
+        setListaValoresChart(chartValores)
       }
       listaMovimentacoes();
+
     }, [dataAtual])
   );
-
-  const valorTotalGanho = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 1).reduce((a, item) => a + item.valor, 0)
-  const valorTotalGasto = dadosMovimentacoes.filter((item) => item.tipo_movimentacao === 2).reduce((a, item) => a + item.valor, 0)
   return (
     <>
     <ScreenWrapper>
@@ -202,9 +230,10 @@ export default function MainPage() {
             <View style={{gap: 28}}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <View style={{flex: 1}}>
-                  <Text>
-                    Gráfico
-                  </Text>
+                  <PieAutoFocusChart
+                  listaValores={listaValoresChart}
+
+                  />
                 </View>
 
                 <View style={styleContainer.containerDescResultado}>

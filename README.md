@@ -13,6 +13,7 @@ App mobile de organização financeira pessoal: registrar ganhos e gastos, acomp
 - [x] Excluir movimentação
 - [x] Editar movimentação (ganho e gasto), com opção de editar só uma parcela ou todas as parcelas da compra
 - [x] Acompanhar parcelas (barra de progresso e marcar movimentação como paga ou pendente)
+- [x] Gráfico de rosca na tela principal com a proporção entre ganhos e gastos do mês
 - [ ] Telas de "ver mais" para ganhos e gastos
 - [ ] Gerenciamento de categorias
 - [ ] Bancos de crédito (cadastro e lista em andamento)
@@ -26,6 +27,7 @@ App mobile de organização financeira pessoal: registrar ganhos e gastos, acomp
 - [expo-sqlite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) para o banco local
 - [react-hook-form](https://react-hook-form.com/) + [zod](https://zod.dev/) para os formulários e a validação
 - [@gorhom/bottom-sheet](https://gorhom.dev/react-native-bottom-sheet/) para os menus que sobem da parte de baixo da tela
+- [react-native-gifted-charts](https://gifted-charts.netlify.app/) + [react-native-svg](https://github.com/software-mansion/react-native-svg) para os gráficos
 - [react-native-reanimated](https://docs.swmansion.com/react-native-reanimated/) para as animações
 - [expo-dev-client](https://docs.expo.dev/versions/v58.0.0/sdk/dev-client/) para rodar o app num development build próprio, em vez do Expo Go
 
